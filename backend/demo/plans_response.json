@@ -1,0 +1,77 @@
+{
+  "requirement": {
+    "id": 1,
+    "description": "Unverified requirement: Individual semester marksheets are accepted",
+    "status": "needs_review",
+    "reviewed_by_user": false,
+    "evidence_id": 1
+  },
+  "affected_applications": [
+    {
+      "id": 1,
+      "name": "Internship A",
+      "plans": [
+        {
+          "condition": "accepted",
+          "next_action": "Continue preparing individual semester marksheets",
+          "status": "possible",
+          "active": false
+        },
+        {
+          "condition": "rejected",
+          "next_action": "Prepare the consolidated marksheet (5 days)",
+          "status": "possible",
+          "active": false
+        },
+        {
+          "condition": "unknown",
+          "next_action": "Ask the organization for clarification; optionally start the consolidated marksheet as a hedge",
+          "status": "uncertain",
+          "active": true,
+          "latest_useful_answer": {
+            "status": "ok",
+            "date": "2026-07-14"
+          }
+        }
+      ],
+      "latest_useful_answer": {
+        "status": "ok",
+        "date": "2026-07-14"
+      },
+      "question_draft": "Dear Internship A Team, does the current notice still accept individual semester marksheets, or is a consolidated marksheet required? We are preparing our application for Internship A and want to confirm before the 2026-07-20 deadline."
+    },
+    {
+      "id": 2,
+      "name": "Scholarship B",
+      "plans": [
+        {
+          "condition": "accepted",
+          "next_action": "Continue preparing individual semester marksheets",
+          "status": "possible",
+          "active": false
+        },
+        {
+          "condition": "rejected",
+          "next_action": "Prepare the consolidated marksheet (5 days)",
+          "status": "possible",
+          "active": false
+        },
+        {
+          "condition": "unknown",
+          "next_action": "Ask the organization for clarification; optionally start the consolidated marksheet as a hedge",
+          "status": "uncertain",
+          "active": true,
+          "latest_useful_answer": {
+            "status": "ok",
+            "date": "2026-07-19"
+          }
+        }
+      ],
+      "latest_useful_answer": {
+        "status": "ok",
+        "date": "2026-07-19"
+      },
+      "question_draft": "Dear Scholarship B Office, does the current notice still accept individual semester marksheets, or is a consolidated marksheet required? We are preparing our application for Scholarship B and want to confirm before the 2026-07-25 deadline."
+    }
+  ]
+}
