@@ -75,16 +75,16 @@ and finds changes          and next steps              on the website
 
 ## 4. Person 2: Planning and Agent Logic
 
-**Owner:** `@name` · **Status:** ⬜ · **Main job:** Decide how the change affects the user's plan.
+**Owner:** `@name` · **Status:** ✅ · **Main job:** Decide how the change affects the user's plan.
 **Tools:** Python, SQLite, an LLM API or local model
 
 | # | Task | Status | Link |
 |---|---|---|---|
-| 2.1 | Store applications, requirements, deadlines, and document status | ⬜ | |
-| 2.2 | Identify which applications depend on the changed requirement | ⬜ | |
-| 2.3 | Create possible plans for **accepted / rejected / unknown** cases | ⬜ | |
-| 2.4 | Estimate the latest useful time to receive clarification | ⬜ | |
-| 2.5 | Generate a clarification question for the user to review | ⬜ | |
+| 2.1 | Store applications, requirements, deadlines, and document status | ✅ | |
+| 2.2 | Identify which applications depend on the changed requirement | ✅ | |
+| 2.3 | Create possible plans for **accepted / rejected / unknown** cases | ✅ | |
+| 2.4 | Estimate the latest useful time to receive clarification | ✅ | |
+| 2.5 | Generate a clarification question for the user to review | ✅ | |
 
 **Target output:**
 > "Internship A needs review. Ask whether semester marksheets are accepted."
