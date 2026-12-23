@@ -4,10 +4,10 @@
 
 | | |
 |---|---|
-| **Last updated** | `YYYY-MM-DD HH:MM` by `@name` |
-| **Today is** | Day `_` of 5 |
-| **Overall health** | 🟡 Planning (nothing built yet) |
-| **Next milestone** | Day 1: agree the data format together |
+| **Last updated** | `2026-12-23 19:35` by `Person 1` |
+| **Today is** | Hackathon day not reported |
+| **Overall health** | 🟦 Person 1 document module implemented; integration remains |
+| **Next milestone** | Agree the shared handoff contract and test P1 → P2 integration |
 
 **Status key:** ⬜ Not started · 🟦 In progress · ✅ Done · 🟥 Blocked · ⏸️ Deferred
 
@@ -26,8 +26,8 @@ and finds changes          and next steps              on the website
 
 | Stage | Owner | Health | Handoff status |
 |---|---|---|---|
-| 📄 Document and change detection | Person 1 | ⬜ | Not yet sending changes to Person 2 |
-| 🧠 Planning and agent logic | Person 2 | ⬜ | Not yet sending plans to Person 3 |
+| 📄 Document and change detection | Person 1 | ✅ | API implemented; cross-team handoff not yet tested |
+| 🧠 Planning and agent logic | Person 2 | ⬜ | No implementation progress reported |
 | 🖥️ Frontend and demo | Person 3 | ⬜ | Not yet connected to backend |
 | 🔗 End-to-end integration | All | ⬜ | |
 
@@ -52,22 +52,22 @@ and finds changes          and next steps              on the website
 
 ## 3. Person 1: Document and Change Detection
 
-**Owner:** `@name` · **Status:** ⬜ · **Main job:** Find what changed in a notice.
+**Owner:** Person 1 · **Status:** ✅ Backend implemented; integration pending · **Main job:** Find what changed in a notice.
 **Tools:** Python, FastAPI, PyMuPDF
 
 | # | Task | Status | Link |
 |---|---|---|---|
-| 1.1 | Build the PDF upload feature | ⬜ | |
-| 1.2 | Extract text from original and updated notices | ⬜ | |
-| 1.3 | Identify the supporting sentence and surrounding paragraph for a requirement | ⬜ | |
-| 1.4 | Compare the two versions | ⬜ | |
-| 1.5 | Mark changed or missing evidence as **Needs review** | ⬜ | |
-| 1.6 | Create sample (fictional) notices | ⬜ | |
+| 1.1 | Build the PDF upload feature | ✅ | `POST /sources` |
+| 1.2 | Extract text from original and updated notices | ✅ | Text, paragraphs, and page numbers |
+| 1.3 | Identify the supporting sentence and surrounding paragraph for a requirement | ✅ | Exact sentence saved with paragraph and page |
+| 1.4 | Compare the two versions | ✅ | `POST /sources/{id}/compare`; whole-document matching |
+| 1.5 | Mark changed or missing evidence as **Needs review** | ✅ | Unreadable PDF returns **Unavailable** |
+| 1.6 | Create sample (fictional) notices | ✅ | Fictional PDFs generated in pytest tests; no standalone demo files |
 
 **Target output:**
 > "The sentence about accepting semester marksheets has changed."
 
-**Done when:** Given two PDFs, the backend returns the changed evidence with old text, new text, and a **Needs review** state. Unreadable files return **Unavailable**, never "unchanged".
+**Done when:** Given two PDFs, the backend returns the changed evidence with old text, new text, and a **Needs review** state. Unreadable files return **Unavailable**, never "unchanged". **P1 implementation and focused tests are complete; integration with P2/P3 has not been verified.**
 
 **Blockers:** _None_
 
@@ -124,10 +124,10 @@ Mark each cell when finished. 🎯 marks the day's goal.
 
 | Day | Person 1 | Person 2 | Person 3 | Status |
 |---|---|---|---|---|
-| **1** | Create sample notices and PDF extraction | Design application and requirement data | Design website screens | ⬜ |
-| **2** | Compare original and updated text | Connect requirements to applications | Build upload and dashboard pages | ⬜ |
-| **3** | Mark changed evidence for review | Build possible plans and timing estimate | Connect frontend to backend | ⬜ |
-| **4** | Test missing and unchanged sentences | Test accepted, rejected, unknown cases | Display source changes and plans | ⬜ |
+| **1** | ✅ Fictional test PDFs and PDF extraction | Design application and requirement data | Design website screens | ⬜ |
+| **2** | ✅ Compare original and updated text | Connect requirements to applications | Build upload and dashboard pages | ⬜ |
+| **3** | ✅ Mark changed evidence for review | Build possible plans and timing estimate | Connect frontend to backend | ⬜ |
+| **4** | ✅ Test missing, unchanged, and formatting changes | Test accepted, rejected, unknown cases | Display source changes and plans | ⬜ |
 | **5** | Fix document issues | Fix planning issues | Prepare demo and presentation | ⬜ |
 
 **Day goals**
@@ -146,8 +146,8 @@ The key handoffs. Tick them only when tested between the two people, not when on
 
 | Handoff | From → To | Status | Tested on |
 |---|---|---|---|
-| Upload two PDF versions | P3 → P1 | ⬜ | |
-| Change event (changed evidence, old and new text) | P1 → P2 | ⬜ | |
+| Upload two PDF versions | P3 → P1 | ⬜ | Endpoint exists; P3 handoff not tested |
+| Change event (changed evidence, old and new text) | P1 → P2 | ⬜ | API response exists; P2 handoff not tested |
 | Affected applications, plans, timing, draft question | P2 → P3 | ⬜ | |
 | Full flow: upload → change → plan → display | All | ⬜ | |
 
@@ -186,17 +186,20 @@ The key handoffs. Tick them only when tested between the two people, not when on
 
 | Scenario | Owner | Test written | Passing |
 |---|---|---|---|
-| Supporting sentence removed | P1 | ⬜ | ⬜ |
-| Sentence stays, surrounding condition changes | P1 | ⬜ | ⬜ |
-| Only whitespace or formatting changes (should not alarm) | P1 | ⬜ | ⬜ |
-| Updated file unreadable (shows **Unavailable**) | P1 | ⬜ | ⬜ |
+| Supporting sentence removed | P1 | ✅ | ✅ |
+| Sentence stays, surrounding condition changes | P1 | ✅ | ✅ |
+| Only whitespace or formatting changes (should not alarm) | P1 | ✅ | ✅ |
+| Updated file unreadable (shows **Unavailable**) | P1 | ✅ | ✅ |
+| Sentence edited, including adding “not” | P1 | ✅ | ✅ |
+| Sentence moved to another page | P1 | ✅ | ✅ |
+| Corrupt, encrypted, or text-free PDF | P1 | ✅ | ✅ |
 | Deadline changes | P2 | ⬜ | ⬜ |
 | Accepted, rejected, and unknown cases each give a plan | P2 | ⬜ | ⬜ |
 | Unclear requirement stays **Unknown** | P2 | ⬜ | ⬜ |
 | Two sources conflict | P2 | ⬜ | ⬜ |
 | Document added after an earlier uncertainty | All | ⬜ | ⬜ |
 
-> No evaluation results are claimed until these tests run.
+> P1's fictional-PDF test suite passes. No planning or end-to-end evaluation results are claimed.
 
 ---
 
@@ -214,8 +217,7 @@ The key handoffs. Tick them only when tested between the two people, not when on
 |---|---|
 | Parts don't connect at the end | Agree the data format on Day 1; test handoffs from Day 3 |
 | PDF extraction fails on complex layouts | Use simple text-based PDFs for the demo |
-| Frontend waits on backend | P3 builds against mock JSON until real endpoints exist |
-| Planner waits on change detection | P2 uses hard-coded sample change events until P1 delivers |
+| Frontend and planner integration is unverified | P1 endpoints are available; agree the shared contract and test both handoffs |
 | Scope grows | Must-haves first; no new features on Day 5 |
 | LLM suggests unsupported rules | Deterministic logic first; user confirms everything |
 
@@ -239,11 +241,11 @@ The key handoffs. Tick them only when tested between the two people, not when on
 
 _Newest first. Each person adds 1 to 3 lines at end of day: done, doing next, blocked on._
 
-### Day `_` · `YYYY-MM-DD`
+### Hackathon day not reported · `2026-12-23`
 
-- **P1:** done / next / blocked
-- **P2:** done / next / blocked
-- **P3:** done / next / blocked
+- **P1:** Done: PDF extraction/upload, evidence saving, comparison, and focused tests (21 passing). Next: agree the shared API contract and test integration. Blocked: none reported.
+- **P2:** Progress not reported.
+- **P3:** Progress not reported.
 
 ---
 
