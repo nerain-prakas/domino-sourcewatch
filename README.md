@@ -542,14 +542,33 @@ This project does **not** claim to be the first system to implement this combina
 
 ## Getting Started
 
-Setup instructions will be added once the project is implemented.
+The document and change-detection backend is implemented in `backend/`. It uses
+Python, FastAPI, PyMuPDF and SQLite; it does not require an LLM or frontend.
 
-**Planned requirements**
+From the repository root, set up and run the API on Windows:
 
-- Python
-- Node.js and npm
-- Git
-- An optional LLM API key or local model
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` to try the API. Upload a PDF as the `file`
+field to `POST /sources`, save an exact sentence with
+`POST /sources/{id}/evidence` using `{"sentence": "..."}`, then upload the
+updated PDF as `file` to `POST /sources/{id}/compare`. The SQLite database is
+created at `backend/domino.db`.
+
+Run the backend tests from the `backend/` directory:
+
+```powershell
+python -m pytest
+```
+
+The comparison module reports affected evidence as `needs_review`; it never
+decides that a requirement is rejected.
 
 > 🔒 Never commit API keys or private documents to the repository.
 
