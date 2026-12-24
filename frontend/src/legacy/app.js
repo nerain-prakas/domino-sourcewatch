@@ -1,0 +1,635 @@
+import * as THREE from "three";
+import gsap from "gsap";
+window.THREE = THREE;
+window.gsap = gsap;
+const demoData = {
+  applications: [
+    { name: "Enrollment Portal", requirement: "Identity verification disclosure", impact: "Update the applicant identity review notice and consent language.", status: "confirmed" },
+    { name: "Scholarship Suite", requirement: "Income evidence cutoff", impact: "Recheck supporting-document deadline logic for existing cases.", status: "review" },
+    { name: "Student Records Hub", requirement: "Data retention schedule", impact: "Validate archive and deletion workflows against the revised schedule.", status: "unknown" },
+    { name: "Aid Calculator", requirement: "Dependency status criteria", impact: "Review eligibility calculations for changed household dependency rules.", status: "review" },
+  ],
+  activity: [
+    { icon: "file-up", title: "Document uploaded", text: "Academic Aid Policy v4.pdf was added", time: "12 min" },
+    { icon: "git-compare-arrows", title: "Source change detected", text: "3 requirement-level differences detected", time: "10 min" },
+    { icon: "file-check-2", title: "Requirement modified", text: "Identity verification disclosure changed", time: "8 min" },
+    { icon: "boxes", title: "Applications affected", text: "4 applications require impact review", time: "5 min" },
+  ],
+};
+
+const $ = (selector) => document.querySelector(selector);
+let currentPage = "dashboard";
+let selectedChange = 0;
+let isLoggedIn = true;
+let isLanding = false;
+
+function icon(name, size = 18) {
+  return `<i data-lucide="${name}" style="width:${size}px;height:${size}px"></i>`;
+}
+
+function brand() {
+  return `<div class="brand">
+    <div class="brand-mark">${icon("blocks", 23)}</div>
+    <div class="brand-name">Domino <span>SourceWatch</span></div>
+  </div>`;
+}
+
+function landingPage() {
+  return `<main class="landing-page">
+    <nav class="landing-nav">
+      ${brand()}
+      <div class="landing-nav-actions">
+        <button class="landing-link" data-discover="story">The Story</button>
+        <button class="landing-link" data-discover="domino">Domino Effect</button>
+        <button class="landing-enter" id="enter-dashboard">Enter SourceWatch ${icon("arrow-up-right",16)}</button>
+      </div>
+    </nav>
+    <section class="landing-hero">
+      <div class="hero-copy">
+        <span class="editorial-kicker">INTELLIGENCE BEYOND DOCUMENTS</span>
+        <h1>One Change.<br><em>Multiple Impacts.</em><br>Zero Missed Details.</h1>
+        <p>Track evolving requirements, understand cascading application impacts, and reopen plans with document change intelligence.</p>
+        <div class="hero-actions">
+          <button class="editorial-primary" id="explore-dashboard">Explore Dashboard ${icon("arrow-right",16)}</button>
+          <button class="editorial-secondary" data-discover="story">Discover How It Works</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="three-scene hero-3d" data-three="login" aria-label="Floating sculptural document installation"></div>
+        <div class="sculpture-label label-one"><span>01</span><small>Source signal</small></div>
+        <div class="sculpture-label label-two"><span>04</span><small>Plan context</small></div>
+      </div>
+    </section>
+    <section class="editorial-story" id="story">
+      <div class="story-number">01 / 03</div>
+      <div class="story-copy">
+        <span class="editorial-kicker">THE CHAIN OF CONSEQUENCE</span>
+        <h2>Every Change<br>Tells a Bigger Story.</h2>
+        <p>A single revision in an official document may alter a requirement, affect a system, reopen an existing plan, and require human judgment.</p>
+      </div>
+      <div class="story-art">
+        <div class="paper-sheet sheet-back"></div>
+        <div class="paper-sheet sheet-mid"></div>
+        <div class="paper-sheet sheet-front">
+          <small>DOCUMENT REVISION</small>
+          <strong>Identity verification<br>disclosure</strong>
+          <span>MODIFIED · FICTIONAL DEMO</span>
+        </div>
+      </div>
+    </section>
+    <section class="editorial-domino" id="domino">
+      <div class="domino-heading">
+        <span class="editorial-kicker">DOMINO EFFECT</span>
+        <h2>One Change.<br>A Chain of Consequences.</h2>
+      </div>
+      <div class="architectural-chain">
+        ${[
+          ["01","Source Document","A revision is detected","file-text"],
+          ["02","Requirement Changed","An obligation is clarified","git-compare-arrows"],
+          ["03","Applications Affected","Systems enter review","blocks"],
+          ["04","Plans Reopened","Actions are reconsidered","route"],
+          ["05","User Review","A person makes the decision","circle-check-big"]
+        ].map((stage,i)=>`<button class="architecture-stage" data-stage="${i}">
+          <span class="stage-index">${stage[0]}</span>
+          <div class="stage-object">${icon(stage[3],22)}</div>
+          <strong>${stage[1]}</strong>
+          <small>${stage[2]}</small>
+        </button>`).join("")}
+      </div>
+    </section>
+    <section class="editorial-cta">
+      <span class="editorial-kicker">CONTINUOUS AWARENESS</span>
+      <h2>Stay Ahead of<br>Every Change.</h2>
+      <button class="editorial-primary" id="final-enter">Enter SourceWatch ${icon("arrow-up-right",16)}</button>
+    </section>
+  </main>`;
+}
+
+function loginPage() {
+  return `<main class="login-shell">
+    <canvas class="cinematic-canvas" id="cinematic-login" aria-hidden="true"></canvas>
+    <div class="cinematic-vignette"></div>
+    <section class="login-visual">
+      ${brand()}
+      <div class="three-scene login-3d" data-three="login" aria-hidden="true"></div>
+      <div class="visual-copy">
+        <h1>Watch every source.<br>Understand the impact.</h1>
+        <p>Turn document changes into clear, traceable action across every application.</p>
+      </div>
+      <div class="doc-orbit">
+        <div class="doc-card"><div class="doc-lines"><span></span><span></span><span></span><span></span></div></div>
+        <div class="doc-card second"><div class="doc-lines"><span></span><span></span><span></span></div><div class="orb">${icon("sparkles",28)}</div></div>
+      </div>
+    </section>
+    <section class="login-form-side">
+      <form class="login-card" id="login-form">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your SourceWatch workspace</p>
+        <div class="field">
+          <label>Email address</label>
+          <div class="input-wrap">${icon("mail")}<input type="email" value="analyst@sourcewatch.demo" required placeholder="name@company.com"></div>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap">${icon("lock")}<input id="password" type="password" value="sourcewatch" required placeholder="Enter your password"><button type="button" class="password-toggle" id="password-toggle" aria-label="Show password">${icon("eye")}</button></div>
+        </div>
+        <div class="login-options"><label><input type="checkbox" checked> Remember me</label><a href="#" id="forgot-link">Forgot password?</a></div>
+        <button class="primary-btn" type="submit">Sign in to workspace ${icon("arrow-right",16)}</button>
+        <div class="demo-note">Demonstration workspace · fictional sample data</div>
+      </form>
+    </section>
+  </main>`;
+}
+
+function sidebar() {
+  const items = [
+    ["dashboard","layout-dashboard","Dashboard"], ["upload","cloud-upload","Document Upload"],
+    ["changes","git-compare-arrows","Source Changes"], ["impact","blocks","Application Impact"],
+    ["plans","route","Possible Plans"], ["timeline","history","Activity Timeline"],
+    ["settings","settings","Settings"]
+  ];
+  return `<aside class="sidebar" id="sidebar">
+    ${brand()}
+    <nav class="nav-list">
+      ${items.map(([id,ic,label]) => `<button class="nav-item ${currentPage===id?'active':''}" data-page="${id}">${icon(ic)}<span>${label}</span></button>`).join("")}
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="nav-item" id="logout">${icon("log-out")}<span>Logout</span></button>
+      <div class="sidebar-user"><div class="avatar">AM</div><div><strong>Alex Morgan</strong><small>Policy Analyst</small></div></div>
+    </div>
+  </aside>`;
+}
+
+function shell(content) {
+  const titles = { dashboard:"Dashboard",upload:"Document Upload",changes:"Source Changes",impact:"Application Impact",plans:"Possible Plans",timeline:"Activity Timeline",settings:"Settings" };
+  return `<div class="app-shell">${sidebar()}<main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn mobile-menu" id="mobile-menu">${icon("menu")}</button><h2>${titles[currentPage]}</h2></div>
+      <div class="top-actions"><button class="icon-btn" id="search-toggle" title="Search">${icon("search")}</button><button class="icon-btn" id="notification-toggle" title="Notifications">${icon("bell")}<span class="notification-dot"></span></button><div class="avatar">AM</div></div>
+    </header>
+    <section class="content">${content}</section>
+  </main></div>`;
+}
+
+function statCard(iconName, label, value) {
+  return `<article class="stat-card"><div class="stat-icon">${icon(iconName,21)}</div><div class="stat-copy"><small>${label}</small><strong>${value}</strong></div></article>`;
+}
+
+function dashboardPage() {
+  return `<div class="page-heading"><div><h1>Good morning, Alex</h1><p>Here is what changed across your monitored sources.</p></div><div class="heading-actions"><button class="secondary-btn" id="refresh-btn">${icon("refresh-cw",15)}<span>Refresh sources</span></button></div></div>
+  <section class="panel digital-campus" style="margin-bottom:18px">
+    <div class="campus-copy">
+      <span class="cyber-kicker"><i></i> DOCUMENT INTELLIGENCE OVERVIEW</span>
+      <h2>Source impact network</h2>
+      <p>Policy signal mapped across connected applications.</p>
+      <div class="campus-metrics"><span><strong>98.4%</strong><small>System health</small></span><span><strong>12</strong><small>Live signals</small></span><span><strong>4</strong><small>Review targets</small></span></div>
+    </div>
+    <div class="three-scene dashboard-3d" data-three="network" aria-label="Animated source impact 3D network"></div>
+  </section>
+  <div class="stats-grid">
+    ${statCard("blocks","Total Applications","24")}
+    ${statCard("badge-check","Confirmed Requirements","18")}
+    ${statCard("circle-alert","Needs Review","7")}
+    ${statCard("circle-help","Unknown Requirements","4")}
+    ${statCard("file-clock","Recent Source Changes","12")}
+    ${statCard("calendar-clock","Upcoming Deadlines","5")}
+  </div>
+  <div class="dashboard-grid">
+    <div>
+      <section class="panel chart-panel">
+        <div class="panel-header"><h3>Source changes overview</h3><small>Last 6 months</small></div>
+        <div class="chart">
+          ${[["52","44"],["68","58"],["48","40"],["78","62"],["62","53"],["82","70"]].map(([a,b])=>`<div class="bar-group"><div class="bar blue" style="height:${a}%"></div><div class="bar cyan" style="height:${b}%"></div></div>`).join("")}
+        </div>
+        <div class="chart-labels"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+      </section>
+      <section class="panel" style="margin-top:18px">
+        <div class="panel-header"><h3>Quick actions</h3></div>
+        <div class="quick-actions">
+          <button class="quick-action" data-go="upload">${icon("upload-cloud",18)}Upload documents</button>
+          <button class="quick-action" data-go="changes">${icon("git-compare",18)}Review changes</button>
+          <button class="quick-action" data-go="plans">${icon("route",18)}Create action plan</button>
+        </div>
+      </section>
+    </div>
+    <div>
+      <section class="panel">
+        <div class="panel-header"><h3>Recent activity</h3><small>Today</small></div>
+        <div class="activity-list">${demoData.activity.map(a=>`<div class="activity-row"><div class="activity-symbol">${icon(a.icon,16)}</div><div><strong>${a.title}</strong><p>${a.text}</p></div><time>${a.time}</time></div>`).join("")}</div>
+      </section>
+      <section class="panel" style="margin-top:18px">
+        <div class="panel-header"><h3>Monitoring status</h3><span class="status-dot"></span></div>
+        <div class="status-content"><div class="status-line"><span><i class="status-dot"></i>Sources operational</span><strong>98%</strong></div><div class="progress"><span style="width:98%"></span></div><div class="status-line"><span>Documents checked</span><strong>146</strong></div><div class="status-line"><span>Next scheduled scan</span><strong>09:30</strong></div></div>
+      </section>
+      <section class="panel" style="margin-top:18px">
+        <div class="panel-header"><h3>Notifications</h3><small>3 new</small></div>
+        <div class="status-content">
+          <div class="notification-item">${icon("triangle-alert",16)}<div><strong>Review requested</strong><p>One modified requirement needs analyst confirmation.</p></div></div>
+          <div class="notification-item">${icon("calendar",16)}<div><strong>Deadline approaching</strong><p>Admission evidence policy review is due in 4 days.</p></div></div>
+        </div>
+      </section>
+    </div>
+  </div>`;
+}
+
+function uploadPage() {
+  return `<div class="page-heading"><div><h1>Document upload</h1><p>Upload two document versions to compare changes.</p></div></div>
+  <div class="upload-grid">
+    ${["original","updated"].map((type,i)=>`<section class="panel"><div class="panel-header"><h3>${i?"Updated document":"Original document"}</h3><small>${i?"Newer version":"Baseline version"}</small></div><div style="padding:18px"><div class="drop-zone" data-zone="${type}">
+      <div><div class="upload-icon">${icon(i?"file-check-2":"file-up",28)}</div><h3>Drop PDF here</h3><p>or choose a file from your device</p><button class="secondary-btn choose-file" style="margin:auto" data-type="${type}">${icon("folder-open",15)}Choose PDF</button><input type="file" class="file-input" accept=".pdf" data-input="${type}"><div class="progress-upload"><span></span></div>
+    </div></div></div></section>`).join("")}
+    <section class="panel" style="grid-column:1/-1"><div class="panel-header"><h3>Document versions</h3><small>2 demo files</small></div><div class="document-list">
+      <div class="document-row"><div class="pdf-icon">${icon("file-text",18)}</div><div><strong>Academic_Aid_Policy_v3.pdf</strong><small>Original baseline · 3.2 MB</small></div><div class="document-meta">Uploaded Dec 18, 2026<br><strong>v3.0</strong></div></div>
+      <div class="document-row"><div class="pdf-icon">${icon("file-text",18)}</div><div><strong>Academic_Aid_Policy_v4.pdf</strong><small>Updated document · 3.4 MB</small></div><div class="document-meta">Uploaded Dec 23, 2026<br><strong>v4.0</strong></div></div>
+    </div></section>
+    <div class="compare-bar"><button class="primary-btn" id="compare-btn" style="width:auto;padding:0 22px">${icon("git-compare-arrows",16)} Compare documents</button></div>
+  </div>`;
+}
+
+function changesPage() {
+  const changes = [
+    ["Identity verification disclosure","High impact · 2 applications"],
+    ["Income evidence cutoff","Medium impact · 1 application"],
+    ["Data retention schedule","Uncertain impact · 1 application"],
+  ];
+  return `<div class="page-heading"><div><h1>Source change viewer</h1><p>Fictional demonstration comparison · no verified results</p></div><div class="heading-actions"><button class="secondary-btn" id="export-summary">${icon("download",15)}Export summary</button></div></div>
+  <div class="comparison-layout">
+    <section class="document-viewer"><div class="viewer-header"><strong>${icon("file-text",16)}Academic Aid Policy</strong><span class="version-badge">ORIGINAL · v3.0</span></div><div class="document-text"><h4>Section 4 — Applicant Evidence</h4><p>Applicants must provide proof of household income <span class="removed">within thirty calendar days</span> of submitting an application.</p><p>Identity records <span class="removed">may be reviewed manually</span> by the assigned records officer.</p><h4>Section 7 — Record Retention</h4><p>Supporting documents <span class="removed">must be retained for five years</span> after a final eligibility decision.</p><p>Additional evidence may be requested before an application is marked complete.</p></div></section>
+    <section class="document-viewer"><div class="viewer-header"><strong>${icon("file-text",16)}Academic Aid Policy</strong><span class="version-badge" style="background:#dcfce7;color:#15803d">UPDATED · v4.0</span></div><div class="document-text"><h4>Section 4 — Applicant Evidence</h4><p>Applicants must provide proof of household income <span class="added">within twenty calendar days</span> of submitting an application.</p><p>Identity records <span class="added">must use the approved digital verification process</span> by the assigned records officer.</p><h4>Section 7 — Record Retention</h4><p>Supporting documents <span class="modified">will follow the revised retention schedule</span> after a final eligibility decision.</p><p><span class="added">New: unresolved identity exceptions must be referred for manual review.</span></p></div></section>
+    <aside class="change-sidebar">
+      <section class="panel change-summary"><h3>Detected changes</h3>
+        <div class="legend-row"><div class="legend-name"><span class="legend-swatch" style="background:#22c55e"></span>Added</div><strong>3</strong></div>
+        <div class="legend-row"><div class="legend-name"><span class="legend-swatch" style="background:#ef4444"></span>Removed</div><strong>3</strong></div>
+        <div class="legend-row"><div class="legend-name"><span class="legend-swatch" style="background:#f59e0b"></span>Modified</div><strong>1</strong></div>
+      </section>
+      <section class="panel" style="padding:12px"><h3 style="font-size:14px;margin:4px 4px 8px">Related requirements</h3>${changes.map((c,i)=>`<div class="change-card ${i===selectedChange?'active':''}" data-change="${i}"><strong>${c[0]}</strong><small>${c[1]}</small></div>`).join("")}</section>
+    </aside>
+  </div>`;
+}
+
+function impactPage() {
+  return `<div class="page-heading"><div><h1>Application impact</h1><p>Trace detected changes to affected systems and review status.</p></div></div>
+  <div class="impact-filter"><button class="filter-btn active" data-filter="all">All applications</button><button class="filter-btn" data-filter="review">Needs review</button><button class="filter-btn" data-filter="confirmed">Confirmed</button><button class="filter-btn" data-filter="unknown">Unknown</button></div>
+  <section class="panel" style="padding:16px;margin-bottom:18px">
+    <div class="panel-header" style="margin:-16px -16px 14px"><h3>Domino Effect Workflow</h3><small>Interactive impact chain</small></div>
+    <div class="impact-flow" id="domino-flow">
+      ${[
+        ["file-search","Source document change","Policy v4 uploaded"],
+        ["file-check-2","Requirement change","Identity disclosure revised"],
+        ["blocks","Application impact","4 applications affected"],
+        ["route","Plan reopening","Actions suggested"],
+        ["user-check","User review","Approval pending"]
+      ].map((f,i)=>i===4?`<div class="flow-card domino-node" data-node="${i}">${icon(f[0],20)}<strong>${f[1]}</strong><small>${f[2]}</small></div>`:`<div class="flow-card domino-node" data-node="${i}">${icon(f[0],20)}<strong>${f[1]}</strong><small>${f[2]}</small></div><div class="flow-arrow"></div>`).join("")}
+    </div>
+  </section>
+  <div class="impact-flow">
+    <div class="flow-card">${icon("file-search",20)}<strong>Source change</strong><small>Policy v4 uploaded</small></div><div class="flow-arrow"></div>
+    <div class="flow-card">${icon("file-check-2",20)}<strong>Requirement change</strong><small>Identity disclosure revised</small></div><div class="flow-arrow"></div>
+    <div class="flow-card">${icon("blocks",20)}<strong>Application impact</strong><small>4 systems potentially affected</small></div><div class="flow-arrow"></div>
+    <div class="flow-card">${icon("route",20)}<strong>Plan reopening</strong><small>Suggested next actions</small></div>
+  </div>
+  <section class="panel impact-table">
+    <div class="impact-row header"><span>Application</span><span>Changed requirement</span><span>Why it needs review</span><span>Status</span><span class="review-col"></span></div>
+    ${demoData.applications.map((a,i)=>`<div class="impact-row"><div class="impact-app"><div class="app-icon">${icon(["layout-panel-top","calculator","database","badge-dollar-sign"][i],17)}</div>${a.name}</div><strong style="font-size:12px">${a.requirement}</strong><p>${a.impact}</p><span class="status-pill ${a.status}">${a.status==="review"?"Needs Review":a.status[0].toUpperCase()+a.status.slice(1)}</span><button class="secondary-btn review-btn" data-app="${a.name}" style="height:36px;padding:0 10px" title="Review"><span>Review</span></button></div>`).join("")}
+  </section>`;
+}
+
+function plansPage() {
+  return `<div class="page-heading"><div><h1>Possible plans</h1><p>Suggested next steps — approval does not imply verification.</p></div></div>
+  <div class="plans-grid">
+    <section class="panel"><div class="panel-header"><h3>Suggested actions</h3><small>Ranked by apparent relevance</small></div><div class="plan-list">
+      ${[
+        ["Review affected notice language","Compare the application disclosure with the latest source text and identify exact wording differences.","High"],
+        ["Run a controlled eligibility review","Add a review case for sample records; do not apply production rule changes automatically.","Medium"],
+        ["Confirm retention requirements","Investigate the authoritative revised retention schedule before updating archive settings.","Medium"]
+      ].map((p,i)=>`<div class="plan-card" data-plan="${i}"><div class="plan-number">${i+1}</div><div><h3>${p[0]}</h3><p>${p[1]}</p><span class="confidence">${icon("gauge",12)} ${p[2]} confidence</span></div><button class="secondary-btn approve-plan" data-plan="${i}" style="height:36px;padding:0 10px">${icon("check",14)}Approve</button></div>`).join("")}
+    </div></section>
+    <aside class="panel uncertain-panel"><h3>Investigate alternatives</h3>
+      <div class="uncertain-item"><strong>Latest source publication</strong><p>Confirm whether a newer notice or correction is available.</p><span class="low-confidence">${icon("circle-help",12)} Low confidence · not confirmed</span></div>
+      <div class="uncertain-item"><strong>Exception handling guidance</strong><p>Look for an alternative interpretation covering identity exceptions.</p><span class="low-confidence">${icon("circle-help",12)} Uncertain · external check needed</span></div>
+      <div class="uncertain-item"><strong>Retention implementation detail</strong><p>The sample source is not sufficient to confirm system cutoffs.</p><span class="low-confidence">${icon("circle-help",12)} Unknown · review required</span></div>
+    </aside>
+  </div>`;
+}
+
+function timelinePage() {
+  const items = [
+    ["file-up","Document uploaded","Academic_Aid_Policy_v4.pdf was added to the document workspace.","Dec 23, 2026 · 09:12"],
+    ["git-compare-arrows","Source change detected","A fictional comparison identified 7 sentence-level differences.","Dec 23, 2026 · 09:14"],
+    ["file-check-2","Requirement modified","Identity verification disclosure was marked for review.","Dec 23, 2026 · 09:18"],
+    ["blocks","Applications affected","Enrollment Portal and three additional applications were linked.","Dec 23, 2026 · 09:21"],
+    ["user-check","User reviewed changes","Alex Morgan opened and reviewed the change summary.","Dec 23, 2026 · 09:26"],
+    ["circle-check-big","Action approved","A suggested notice-language review was approved for follow-up.","Dec 23, 2026 · 09:31"],
+  ];
+  return `<div class="page-heading"><div><h1>Activity timeline</h1><p>Trace the complete monitoring and review workflow.</p></div></div><div class="timeline">${items.map((a,i)=>`<div class="timeline-item"><div class="timeline-icon">${icon(a[0],20)}</div><div class="timeline-card"><strong>${a[1]}</strong><p>${a[2]}</p><time>${a[3]}</time></div></div>`).join("")}</div>`;
+}
+
+function settingsPage() {
+  return `<div class="page-heading"><div><h1>Settings</h1><p>Configure workspace preferences and monitoring options.</p></div></div><div class="settings-grid">
+    <section class="panel settings-panel"><div class="panel-header" style="margin:-18px -18px 4px;padding:0 18px"><h3>Notifications</h3></div>
+      ${["Email notifications","Deadline reminders","Source change alerts"].map((n,i)=>`<div class="setting-row"><div><strong>${n}</strong><small>${["Send workspace updates by email","Notify before known review deadlines","Alert when a new source difference is detected"][i]}</small></div><button class="toggle ${i<2?'on':''}" aria-label="${n}"><span></span></button></div>`).join("")}
+    </section>
+    <section class="panel settings-panel"><div class="panel-header" style="margin:-18px -18px 4px;padding:0 18px"><h3>Workspace</h3></div>
+      ${["Daily source scan","Sample data mode","Require review approval"].map((n,i)=>`<div class="setting-row"><div><strong>${n}</strong><small>${["Automatically check monitored sources","Use fictional data for this demonstration","Require explicit approval before plan actions"][i]}</small></div><button class="toggle ${i!==1?'on':'on'}" aria-label="${n}"><span></span></button></div>`).join("")}
+    </section>
+  </div>`;
+}
+
+function initThreeScenes() {
+  if (!window.THREE) return;
+  document.querySelectorAll(".three-scene").forEach(host=>{
+    if(host._threeCleanup)host._threeCleanup();
+  });
+  document.querySelectorAll(".three-scene canvas").forEach(canvas=>canvas.remove());
+  document.querySelectorAll(".cinematic-canvas").forEach(canvas=>{
+    if(canvas._cinematicCleanup)canvas._cinematicCleanup();
+  });
+
+  document.querySelectorAll("[data-three]").forEach(host=>{
+    if (host.clientWidth < 40 || host.clientHeight < 40) return;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, host.clientWidth / host.clientHeight, .1, 100);
+    camera.position.set(0, 1.1, 8.2);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha:true, antialias:true, powerPreference:"high-performance" });
+    } catch (_) {
+      host.classList.add("webgl-fallback");
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.setClearColor(0x050b18, 0);
+    host.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x668cff, .8));
+    const luxuryScene = host.classList.contains("hero-3d") || host.dataset.three === "login";
+    const key = new THREE.PointLight(luxuryScene ? 0xfff1d2 : 0x00f0ff, luxuryScene ? 18 : 22, 18);
+    key.position.set(4, 4, 5); scene.add(key);
+    const violet = new THREE.PointLight(luxuryScene ? 0xb69a70 : 0x8b5cf6, 15, 16);
+    violet.position.set(-5, -2, 3); scene.add(violet);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const panelGeometry = new THREE.BoxGeometry(2.8, 3.5, .09);
+    const panelMaterial = new THREE.MeshPhysicalMaterial({
+      color:luxuryScene ? 0x463b32 : 0x0d58b8,transparent:true,opacity:luxuryScene ? .28 : .36,
+      roughness:.22,metalness:.55,emissive:luxuryScene ? 0xb69a70 : 0x0066ff,emissiveIntensity:.12,
+      side:THREE.DoubleSide
+    });
+    const centerPanel = new THREE.Mesh(panelGeometry,panelMaterial);
+    centerPanel.position.set(0,.15,0);
+    group.add(centerPanel);
+
+    const edgeGeometry = new THREE.EdgesGeometry(panelGeometry);
+    const edgeMaterial = new THREE.LineBasicMaterial({color:luxuryScene ? 0xb69a70 : 0x00f0ff,transparent:true,opacity:.82});
+    const centerEdges = new THREE.LineSegments(edgeGeometry,edgeMaterial);
+    centerEdges.position.copy(centerPanel.position);
+    group.add(centerEdges);
+
+    const nodeList = [];
+    if (host.dataset.three === "network") {
+      const nodePositions = [[-3.6,.8,0],[3.5,1.4,0],[2.8,-1.6,.3],[-2.8,-1.7,.2],[0,-2.4,.5]];
+      const colors = [0x00f0ff,0x00e676,0xffb020,0xff4560,0x8b5cf6];
+      nodePositions.forEach((position,i)=>{
+        const nodeGeo = i===4 ? new THREE.IcosahedronGeometry(.48,1) : new THREE.OctahedronGeometry(.38,0);
+        const nodeMat = new THREE.MeshStandardMaterial({
+          color:colors[i],emissive:colors[i],emissiveIntensity:.72,
+          metalness:.5,roughness:.25,transparent:true,opacity:.9
+        });
+        const node = new THREE.Mesh(nodeGeo,nodeMat);
+        node.position.set(...position);
+        node.userData.baseY=position[1];
+        group.add(node);nodeList.push(node);
+      });
+      nodeList.forEach((node,i)=>{
+        if(i===nodeList.length-1)return;
+        const next=nodeList[(i+1)%nodeList.length];
+        const geometry=new THREE.BufferGeometry().setFromPoints([node.position,next.position]);
+        const line=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:i%2?0x8b5cf6:0x00f0ff,transparent:true,opacity:.42}));
+        group.add(line);
+      });
+    } else {
+      [[-3.7,1.5,-1],[3.6,1.2,-.8],[-3.2,-1.5,-.5],[3.2,-1.7,-.4]].forEach((position,i)=>{
+        const mini = new THREE.Mesh(
+          new THREE.BoxGeometry(1.25,1.65,.06),
+          new THREE.MeshPhysicalMaterial({color:i%2?0x8b5cf6:0x0066ff,transparent:true,opacity:.22,emissive:i%2?0x8b5cf6:0x00a3ff,emissiveIntensity:.28})
+        );
+        mini.position.set(...position);mini.rotation.z=i%2?.08:-.08;group.add(mini);nodeList.push(mini);
+      });
+    }
+
+    const ringGroup=new THREE.Group();
+    [3.9,4.8,5.7].forEach((radius,i)=>{
+      const points=[];
+      for(let n=0;n<=128;n++){
+        const angle=n/128*Math.PI*2;
+        points.push(new THREE.Vector3(Math.cos(angle)*radius,Math.sin(angle)*radius*.38,i===1?.45:-.25));
+      }
+      const ring=new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineBasicMaterial({color:i===1?0x8b5cf6:0x00a3ff,transparent:true,opacity:i===0?.38:.22})
+      );
+      ring.rotation.x=i===2?.18:-.12;
+      ringGroup.add(ring);
+    });
+    group.add(ringGroup);
+
+    const particleCount=host.dataset.three==="network"?140:90;
+    const positions=new Float32Array(particleCount*3);
+    for(let i=0;i<particleCount;i++){
+      positions[i*3]=(Math.random()-0.5)*11;
+      positions[i*3+1]=(Math.random()-0.5)*6;
+      positions[i*3+2]=(Math.random()-0.5)*5;
+    }
+    const particleGeometry=new THREE.BufferGeometry();
+    particleGeometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+    const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:luxuryScene ? 0xb69a70 : 0x00f0ff,size:.025,transparent:true,opacity:.72}));
+    scene.add(particles);
+
+    const pointer={x:0,y:0};
+    host.addEventListener("pointermove",(event)=>{
+      const rect=host.getBoundingClientRect();
+      pointer.x=((event.clientX-rect.left)/rect.width-.5)*2;
+      pointer.y=((event.clientY-rect.top)/rect.height-.5)*2;
+    });
+
+    const clock=new THREE.Clock();
+    let frameId;
+    const animate=()=>{
+      const elapsed=clock.getElapsedTime();
+      group.rotation.y+=(pointer.x*.16-group.rotation.y)*.025;
+      group.rotation.x+=(-pointer.y*.08-group.rotation.x)*.025;
+      ringGroup.rotation.z=elapsed*.055;
+      particles.rotation.y=elapsed*.018;
+      nodeList.forEach((node,i)=>{
+        node.position.y=node.userData.baseY!==undefined?node.userData.baseY+Math.sin(elapsed*.9+i)*.08:node.position.y;
+        node.rotation.y=elapsed*(.25+i*.03);
+      });
+      if(host.dataset.three==="login"){ centerPanel.rotation.z=Math.sin(elapsed*.28)*.025; }
+      renderer.render(scene,camera);
+      frameId=requestAnimationFrame(animate);
+    };
+    animate();
+    host._threeCleanup=()=>{
+      cancelAnimationFrame(frameId);
+      renderer.dispose();
+    };
+    host.addEventListener("webglcontextlost",()=>{cancelAnimationFrame(frameId);},{once:true});
+
+    const resize=()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};
+    if(window.ResizeObserver) new ResizeObserver(resize).observe(host);
+  });
+}
+
+function render() {
+  const app = $("#app");
+  if (isLanding) app.innerHTML = landingPage();
+  else if (!isLoggedIn) app.innerHTML = loginPage();
+  else {
+    const pages = {dashboard:dashboardPage,upload:uploadPage,changes:changesPage,impact:impactPage,plans:plansPage,timeline:timelinePage,settings:settingsPage};
+    app.innerHTML = shell(pages[currentPage]());
+  }
+  if (window.lucide) lucide.createIcons();
+  bindEvents();
+  initThreeScenes();
+  initCinematicLogin();
+  initAnimatedCounters();
+}
+
+function initCinematicLogin() {
+  const canvas = $("#cinematic-login");
+  if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  const particles = Array.from({length:55},()=>({
+    x:Math.random()*canvas.clientWidth,
+    y:Math.random()*canvas.clientHeight,
+    r:.4+Math.random()*1.4,
+    vx:(Math.random()-.5)*.12,
+    vy:.08+Math.random()*.22
+  }));
+  let frameId;
+  const draw = () => {
+    ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
+    const gradient = ctx.createRadialGradient(canvas.clientWidth*.68,canvas.clientHeight*.48,0,canvas.clientWidth*.68,canvas.clientHeight*.48,canvas.clientWidth*.48);
+    gradient.addColorStop(0,"rgba(0,163,255,.09)");
+    gradient.addColorStop(.55,"rgba(139,92,246,.025)");
+    gradient.addColorStop(1,"rgba(5,11,24,0)");
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,canvas.clientWidth,canvas.clientHeight);
+    particles.forEach((p,i)=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.y>canvas.clientHeight+4){p.y=-4;p.x=Math.random()*canvas.clientWidth;}
+      if(p.x<0)p.x=canvas.clientWidth;if(p.x>canvas.clientWidth)p.x=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=i%6===0?"rgba(139,92,246,.7)":"rgba(0,240,255,.68)";
+      ctx.fill();
+    });
+    frameId=requestAnimationFrame(draw);
+  };
+  draw();
+  canvas._cinematicCleanup=()=>{
+    cancelAnimationFrame(frameId);
+    window.removeEventListener("resize",resize);
+  };
+}
+
+function initAnimatedCounters() {
+  if (!window.gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".stat-copy strong").forEach(el=>{
+    const target=Number(el.textContent);
+    if(!Number.isFinite(target))return;
+    const proxy={value:0};
+    gsap.to(proxy,{
+      value:target,duration:1.1,ease:"power3.out",
+      onUpdate:()=>el.textContent=Math.round(proxy.value)
+    });
+  });
+}
+
+function toast(message) {
+  const old = $(".toast"); if (old) old.remove();
+  const el = document.createElement("div"); el.className="toast"; el.innerHTML=`${icon("circle-check",18)}${message}`;
+  document.body.appendChild(el); if (window.lucide) lucide.createIcons();
+  setTimeout(()=>el.remove(),2600);
+}
+
+function bindEvents() {
+  ["enter-dashboard","explore-dashboard","final-enter"].forEach(id=>{
+    $(`#${id}`)?.addEventListener("click",()=>{isLanding=false;isLoggedIn=false;render();});
+  });
+  document.querySelectorAll("[data-discover]").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelector(`#${btn.dataset.discover}`)?.scrollIntoView({behavior:"smooth"});
+  }));
+  document.querySelectorAll(".architecture-stage").forEach(stage=>stage.addEventListener("click",()=>{
+    document.querySelectorAll(".architecture-stage").forEach(s=>s.classList.remove("active"));
+    stage.classList.add("active");
+  }));
+  $("#login-form")?.addEventListener("submit",(e)=>{e.preventDefault();isLoggedIn=true;render();toast("Welcome to Domino SourceWatch");});
+  $("#password-toggle")?.addEventListener("click",()=>{const p=$("#password");p.type=p.type==="password"?"text":"password";$("#password-toggle").innerHTML=icon(p.type==="password"?"eye":"eye-off");lucide.createIcons();});
+  $("#forgot-link")?.addEventListener("click",(e)=>{e.preventDefault();toast("Password reset demo request created");});
+  $("#logout")?.addEventListener("click",()=>{isLoggedIn=false;render();});
+  $("#mobile-menu")?.addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+  document.querySelectorAll(".nav-item[data-page]").forEach(btn=>btn.addEventListener("click",()=>{currentPage=btn.dataset.page;render();}));
+  document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>{currentPage=btn.dataset.go;render();}));
+  $("#refresh-btn")?.addEventListener("click",()=>toast("Source check started"));
+  document.querySelectorAll(".choose-file").forEach(btn=>btn.addEventListener("click",()=>btn.parentElement.querySelector(".file-input").click()));
+  document.querySelectorAll(".file-input").forEach(input=>input.addEventListener("change",()=>{if(input.files[0]){toast(`${input.files[0].name} upload started`);const zone=$(`[data-zone="${input.dataset.input}"]`);const progress=zone.querySelector(".progress-upload span");if(progress){progress.style.width="18%";setTimeout(()=>progress.style.width="72%",180);setTimeout(()=>progress.style.width="100%",420);}setTimeout(()=>{zone.innerHTML=`<div><div class="upload-icon">${icon("file-check-2",28)}</div><h3>${input.files[0].name}</h3><p>${(input.files[0].size/1048576).toFixed(1)} MB · Ready to compare</p></div>`;lucide.createIcons();toast(`${input.files[0].name} ready`);},700);}}));
+  document.querySelectorAll(".drop-zone").forEach(zone=>{zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("dragging");});zone.addEventListener("dragleave",()=>zone.classList.remove("dragging"));zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("dragging");if(e.dataTransfer.files[0])toast(`${e.dataTransfer.files[0].name} added to demo workspace`);});});
+  $("#compare-btn")?.addEventListener("click",()=>{currentPage="changes";render();toast("Fictional document comparison opened");});
+  document.querySelectorAll(".change-card").forEach(card=>card.addEventListener("click",()=>{selectedChange=Number(card.dataset.change);render();}));
+  document.querySelectorAll(".review-btn").forEach(btn=>btn.addEventListener("click",()=>{toast(`Review opened for ${btn.dataset.app}`);}));
+  document.querySelectorAll(".approve-plan").forEach(btn=>btn.addEventListener("click",()=>{const card=btn.closest(".plan-card");card.classList.add("approved");btn.innerHTML=`${icon("check",14)}Approved`;lucide.createIcons();toast("Plan approval recorded in demo workspace");}));
+  document.querySelectorAll(".toggle").forEach(toggle=>toggle.addEventListener("click",()=>toggle.classList.toggle("on")));
+  document.querySelectorAll(".domino-node").forEach(node=>node.addEventListener("click",()=>{
+    document.querySelectorAll(".domino-node").forEach(n=>n.classList.remove("active"));
+    node.classList.add("active");
+    const index=Number(node.dataset.node);
+    document.querySelectorAll(".impact-row:not(.header)").forEach((card,i)=>{
+      card.style.transition=".25s";
+      card.style.borderColor=i<=index?"rgba(0,240,255,.32)": "rgba(148,163,184,.07)";
+      card.style.boxShadow=i<=index?"inset 3px 0 #00f0ff, 0 0 20px rgba(0,240,255,.05)": "none";
+    });
+    toast(["Source change selected","Requirement chain selected","Applications highlighted","Plan reopening highlighted","Review step selected"][index]);
+  }));
+  $("#search-toggle")?.addEventListener("click",()=>{
+    $(".search-popover")?.remove();
+    const pop=document.createElement("div");pop.className="search-popover";
+    pop.innerHTML=`<input id="global-search" placeholder="Search applications or changes..." aria-label="Search">`;
+    document.body.appendChild(pop);$("#global-search")?.focus();
+  });
+  $("#notification-toggle")?.addEventListener("click",()=>{
+    $(".notification-popover")?.remove();
+    const pop=document.createElement("div");pop.className="notification-popover";
+    pop.innerHTML=`<div class="popover-item">${icon("circle-alert",16)}<div><strong>Review requested</strong><br><span>Identity disclosure needs confirmation</span></div></div><div class="popover-item">${icon("calendar",16)}<div><strong>Deadline approaching</strong><br><span>Evidence policy review in 4 days</span></div></div>`;
+    document.body.appendChild(pop);
+  });
+  $("#export-summary")?.addEventListener("click",()=>{
+    const summary="Domino SourceWatch - Fictional Change Summary\n\nSource: Academic Aid Policy v4\nChanges: 3 added, 3 removed, 1 modified\nStatus: Demonstration data - not verified";
+    const blob=new Blob([summary],{type:"text/plain"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="domino-sourcewatch-summary.txt";a.click();URL.revokeObjectURL(url);
+    toast("Summary exported");
+  });
+  document.querySelectorAll(".filter-btn").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");
+    const filter=btn.dataset.filter;
+    document.querySelectorAll(".impact-row:not(.header)").forEach(row=>{
+      const pill=row.querySelector(".status-pill");
+      const status=pill?.classList.contains("review")?"review":pill?.classList.contains("confirmed")?"confirmed":"unknown";
+      row.style.display=filter==="all"||status===filter?"grid":"none";
+    });
+  }));
+}
+
+render();
