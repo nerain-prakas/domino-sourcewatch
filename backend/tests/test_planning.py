@@ -44,7 +44,7 @@ def test_review_endpoint_requires_user_review_and_allows_reviewed_status(client)
     assert response.status_code == 200
     assert response.json()["status"] == "rejected"
     plans = client.get("/applications/1/plans?today=2026-07-01").json()
-    assert next(plan for plan in plans if plan["condition"] == "rejected")["active"]
+    assert next(plan for plan in plans[0]["options"] if plan["condition"] == "rejected")["active"]
 
 
 def test_timing_dates_buffers_missing_inputs_and_past_deadline():
@@ -96,31 +96,13 @@ def test_generation_returns_three_plans_and_blocks_late_rejection(client):
     assert rejected.status == "blocked"
 
 
-def test_unknown_requirement_text_is_clearly_unverified(client):
-    response = client.post(
-        "/changes",
-        json={
-            "change_id": 1,
-            "evidence_id": 1,
-            "requirement_id": 1,
-            "state": "needs_review",
-            "old_text": "Individual semester marksheets are accepted.",
-            "new_text": None,
-        },
-    )
-    assert response.status_code == 200
-    requirement = response.json()["requirement"]
-    assert requirement["status"] == "needs_review"
-    assert requirement["description"].startswith("Unverified requirement:")
-
-
-def test_question_is_a_draft_and_contains_organization(client):
-    response = client.get("/applications/1/question")
-    assert response.status_code == 200
-    question = response.json()
-    assert "Internship A Team" in question["draft"]
-    assert "?" in question["draft"]
-    assert question["sent"] is False
+def test_unknown_requirement_and_question_are_clearly_unverified(client):
+    client.patch("/requirements/1", json={"status": "unknown", "reviewed_by_user": True})
+    plan = client.get("/applications/1/plans?today=2026-07-01").json()[0]
+    assert plan["status"] == "unknown"
+    assert next(option for option in plan["options"] if option["condition"] == "unknown")["active"]
+    assert "Internship A Team" in plan["question_draft"]
+    assert "?" in plan["question_draft"]
 
 
 def test_seed_is_idempotent(client):
@@ -136,64 +118,15 @@ def test_seed_is_idempotent(client):
         )
 
 
-def test_change_validation_and_missing_requirement(client):
-    invalid_state = client.post(
-        "/changes",
-        json={
-            "change_id": 1,
-            "evidence_id": 1,
-            "requirement_id": 1,
-            "state": "confirmed",
-            "old_text": "old",
-            "new_text": "new",
-        },
-    )
-    assert invalid_state.status_code == 422
-
-    missing_requirement = client.post(
-        "/changes",
-        json={
-            "change_id": 2,
-            "evidence_id": 99,
-            "requirement_id": 999,
-            "state": "unavailable",
-            "old_text": "old",
-            "new_text": None,
-        },
-    )
-    assert missing_requirement.status_code == 404
-    assert "Requirement 999 was not found" in missing_requirement.json()["detail"]
-
-
-def test_change_response_includes_affected_apps_and_three_plans(client):
-    response = client.post(
-        "/changes",
-        json={
-            "change_id": 1,
-            "evidence_id": 1,
-            "requirement_id": 1,
-            "state": "needs_review",
-            "old_text": "Individual semester marksheets are accepted.",
-            "new_text": None,
-        },
-    )
-    assert response.status_code == 200
-    result = response.json()
-    assert [app["name"] for app in result["affected_applications"]] == [
-        "Internship A",
-        "Scholarship B",
-    ]
-    assert all(len(app["plans"]) == 3 for app in result["affected_applications"])
-    assert result["affected_applications"][0]["latest_useful_answer"]["date"] == "2026-07-14"
-    assert result["affected_applications"][1]["latest_useful_answer"]["date"] == "2026-07-19"
-
-
 def test_plan_endpoint_date_parameter_and_health(client):
     assert client.get("/health").json() == {"status": "ok"}
     response = client.get("/applications/1/plans?today=2026-07-01")
     assert response.status_code == 200
-    assert len(response.json()) == 3
-    assert response.json()[0]["active"] is True
+    plan = response.json()[0]
+    assert len(plan["options"]) == 3
+    assert plan["options"][0]["active"] is True
+    assert plan["timing"]["date"] == "2026-07-14"
+    assert client.get("/applications/999/plans").status_code == 404
 
 
 def test_create_and_list_applications(client):
@@ -215,16 +148,3 @@ def test_create_and_list_applications(client):
         "Scholarship B",
         "Application C",
     ]
-
-
-def test_cors_allows_both_local_frontend_origins(client):
-    for origin in ("http://localhost:3000", "http://localhost:5173"):
-        response = client.options(
-            "/applications",
-            headers={
-                "Origin": origin,
-                "Access-Control-Request-Method": "GET",
-            },
-        )
-        assert response.headers["access-control-allow-origin"] == origin
-

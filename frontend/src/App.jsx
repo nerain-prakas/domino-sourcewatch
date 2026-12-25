@@ -79,7 +79,8 @@ function Hero() {
    <div className="eyebrow hero-kicker"><span className="gold-rule"/> Document intelligence platform</div>
    <h1 id="hero-title"><span className="hero-line"><span>One Change.</span></span><span className="hero-line"><span>Multiple Impacts.</span></span><span className="hero-line accent"><span>Zero Missed Details.</span></span></h1>
    <p className="hero-description">Track evolving document requirements, understand their impact, and make informed decisions with Domino SourceWatch.</p>
-   <div className="hero-actions"><Link to="/dashboard" className="button primary">Explore SourceWatch <ArrowUpRight size={16}/></Link><a href="#how-it-works" className="button text-button"><span className="play-icon" aria-hidden="true"><ArrowRight size={14}/></span> Discover How It Works</a></div>
+   <div className="hero-actions"><a href="/api/download" className="button primary" download>Download local app <ArrowUpRight size={16}/></a><Link to="/dashboard" className="button text-button">Try demo <ArrowUpRight size={16}/></Link><a href="#how-it-works" className="button text-button"><span className="play-icon" aria-hidden="true"><ArrowRight size={14}/></span> Discover How It Works</a></div>
+   <p className="download-note">Windows ZIP · Extract, then open Start SourceWatch.cmd. Requires Python 3.11+ and Node.js 20+. Set your AI endpoint and model in Settings.</p>
   </div>
   <div className="hero-visual">
    <div className="hero-visual-label"><span>DOMINO SOURCEWATCH</span><span>DOCUMENT / 001</span></div>

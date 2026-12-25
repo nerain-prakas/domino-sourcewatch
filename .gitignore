@@ -1,1 +1,10 @@
 /graphify-out/
+
+__pycache__/
+*.pyc
+
+release/
+backend/local-settings.json
+backend/local-settings.tmp
+backend/documents/
+*.db

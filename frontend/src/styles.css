@@ -305,3 +305,11 @@ body{background:#050505}
 .feature-item{border-color:#d1b685}.feature-item:nth-child(3n+2),.feature-item:nth-child(3n+3){border-color:#d1b685}
 .process-icon-wrap{border-color:#cfb17d}.process-item:not(:last-child) .process-icon-wrap:after{background:#bd985d}
 .chain-label{border-color:#cbb17f}
+
+/* Full-width landing canvas with a softer champagne background. */
+body{background:#fff3dc}
+.landing-page{width:100%;min-height:100vh;margin:0;border-radius:0;box-shadow:none;background:#fff3dc}
+.site-header,.hero{background:radial-gradient(ellipse at 60% 42%,#fff8e9 0%,#fff0d3 58%,#f7e2bb 100%)}
+@media(max-width:1080px){.landing-page{width:100%;margin:0;border-radius:0}}
+
+.download-note{font-size:11px;line-height:1.7;color:#76654e;max-width:470px;margin-top:18px}

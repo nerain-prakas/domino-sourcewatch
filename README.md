@@ -4,12 +4,12 @@
 
 Domino SourceWatch is an AI-assisted application planning system that tracks the **evidence behind application requirements**. When a notice changes, it shows which requirements and application plans may be affected, helps you review the change, compares possible next steps, and tells you when a clarification would still be useful.
 
-![Status](https://img.shields.io/badge/status-proposed%20hackathon%20project-orange)
+![Status](https://img.shields.io/badge/status-local%20hackathon%20prototype-blue)
 ![Track](https://img.shields.io/badge/track-AI%20%26%20Agentic%20Systems-blue)
 ![Hardware](https://img.shields.io/badge/hardware-none%20required-lightgrey)
 ![License](https://img.shields.io/badge/license-not%20selected-lightgrey)
 
-> **Project status:** This is a **proposed** hackathon prototype. The features, architecture and endpoints below describe the *planned* build. Implementation progress and evaluation results will be added as the project develops. No performance results are claimed before testing.
+> **Project status:** A working local hackathon prototype. Launch the frontend and backend together with **Start SourceWatch.cmd**. Local Ollama extraction, OCR, reviewed requirements, evidence comparison, impact tables, planning, and background link checks are implemented. Some design sections below describe broader goals; see [STATUS.md](STATUS.md) for verified progress and limitations.
 
 ---
 
@@ -542,35 +542,51 @@ This project does **not** claim to be the first system to implement this combina
 
 ## Getting Started
 
-The document and change-detection backend is implemented in `backend/`. It uses
-Python, FastAPI, PyMuPDF and SQLite; it does not require an LLM or frontend.
+SourceWatch is a local, single-user hackathon prototype. Each installation has its own SQLite database and uses Ollama on that computer. The launcher serves the frontend and backend together at **http://127.0.0.1:8765**.
 
-From the repository root, set up and run the API on Windows:
+### Windows: one launcher
+
+1. Install Python 3.11+ and Node.js 20+ (Node.js LTS recommended). Include Python and Node on PATH.
+2. Install and start Ollama. Install a local model, for example `ollama pull qwen2.5:7b` (approximately 4.7 GB). Any first installed model is currently used by the app, so use a local text/instruction model.
+3. For image/scanned-notice OCR, install Tesseract OCR with English language data. The standard Windows path `C:\Program Files\Tesseract-OCR` is detected automatically; otherwise add it to PATH.
+4. Double-click **Start SourceWatch.cmd**. First run creates `backend/.venv`, installs missing project dependencies, builds the frontend, checks Ollama/model/OCR, and opens the app. Later runs reuse the setup and rebuild when source files change.
+
+Keep the launcher window open. Press **Ctrl+C** in it to stop the server. Closing the browser tab does not stop the app. Setup downloads require internet; finding and checking public notices also require internet. Local AI and OCR run on this computer.
+
+**Setup SourceWatch.cmd** performs the same setup and checks without launching the server. Missing components print the next step. The app can still open so you can configure AI in Settings; setup check mode reports missing components as failures. The launcher does not automatically download a model or install system software.
+
+### Command line / macOS / Linux
+
+```sh
+python local_app.py --setup
+python local_app.py --check
+python local_app.py --no-browser --port 8766
+```
+
+On macOS/Linux use `python3` if needed. Install Tesseract with English data and make `tesseract` available on PATH. The Windows launcher is the tested path; macOS/Linux wrappers have not been tested.
+
+### Local data and monitoring
+
+Data lives at `backend/domino.db`. For a backup, stop SourceWatch and copy that file. Restoring the file restores that installation's applications and reviewed evidence. No account or cross-device sync is provided. Linked notices retain the URL, hash, and reviewed evidence; uploaded notices retain extracted text and original files in backend/documents/. The data is not automatically encrypted.
+
+Automatic checks run about one minute after startup and every six hours while the backend is running. Keep the launcher open for monitoring. The UI shows check status and allows manual checks.
+
+### Reproduce the demo
+
+Use the fictional files in `backend/demo/notices/`, or see `frontend/README.md` for the walkthrough. While the local app is running, create the scripted changed-notice demo with `backend\.venv\Scripts\python.exe backend/demo/check_changed_notice.py`. It creates labeled fictional applications and comparisons in the local database. Use `--url http://127.0.0.1:5173` to target the Vite development server instead.
+
+### Developer checks
 
 ```powershell
+python -m unittest discover -s tests
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m pytest
+cd ../frontend
+npm test
+npm run build
 ```
 
-Open `http://127.0.0.1:8000/docs` to try the API. Upload a PDF as the `file`
-field to `POST /sources`, save an exact sentence with
-`POST /sources/{id}/evidence` using `{"sentence": "..."}`, then upload the
-updated PDF as `file` to `POST /sources/{id}/compare`. The SQLite database is
-created at `backend/domino.db`.
-
-Run the backend tests from the `backend/` directory:
-
-```powershell
-python -m pytest
-```
-
-The comparison module reports affected evidence as `needs_review`; it never
-decides that a requirement is rejected.
-
-> 🔒 Never commit API keys or private documents to the repository.
+The existing Vite development workflow is still available on port 5173, with the API on port 8000. The local launcher uses the built frontend on port 8765 and does not require Vite to stay running.
 
 ---
 
@@ -587,3 +603,12 @@ A license has not yet been selected. Add a `LICENSE` file once the team decides 
 ---
 
 <p align="center"><b>When the notice changes, your plan should know.</b></p>
+## Download and AI configuration
+
+The landing page offers **Download local app**: a ZIP containing the launcher, source, built frontend, dependencies manifests, and fictional demo files. Extract it to a folder on your desktop and run **Start SourceWatch.cmd**. Python 3.11+ and Node.js 20+ are prerequisites; Tesseract is needed for OCR. Model weights and system software are not bundled.
+
+In **Settings**, select **Ollama** or **OpenAI-compatible**, enter the API base URL and model name, optionally supply an API key, save, and test the connection. Ollama example: `http://127.0.0.1:11434`, model `qwen2.5:7b`. OpenAI-compatible endpoints should include their API base path, such as `https://your-server.example/v1`; endpoints must support JSON chat completions and the model-list test uses `/models`. Other API formats are not supported. Remote endpoints require an explicit acknowledgement that notice text will leave the computer.
+
+Settings and optional credentials are stored locally in `backend/local-settings.json` without encryption. They are ignored by Git and excluded from the download, together with databases, saved uploads, virtual environments, and node_modules.
+
+Build/update the downloadable ZIP with `python package_local.py` after `npm --prefix frontend run build`, or launch using **Start SourceWatch.cmd**, which refreshes the ZIP. The `/api/download` route serves it. Hosting the landing page requires this backend route (or a separately hosted ZIP); this change does not publish a public website.

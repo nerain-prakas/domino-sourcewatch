@@ -33,4 +33,8 @@ def connect_database(database_path: str | Path) -> sqlite3.Connection:
         );
         """
     )
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(sources)")}
+    if "source_url" not in columns:
+        connection.execute("ALTER TABLE sources ADD COLUMN source_url TEXT")
+        connection.commit()
     return connection

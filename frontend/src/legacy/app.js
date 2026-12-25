@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import gsap from "gsap";
+import { iconMarkup } from "./icons.js";
+window.lucide = { createIcons() {} };
+import { applicationSummary } from "./application-summary.js";
 window.THREE = THREE;
 window.gsap = gsap;
 const demoData = {
@@ -19,12 +22,36 @@ const demoData = {
 
 const $ = (selector) => document.querySelector(selector);
 let currentPage = "dashboard";
+let comparison = null;
+let changeSource = "";
+let extractedNotice = null;
+let discoveredSources = null;
+let selectedNoticeApplication = "";
+let workspace = { applications: [], requirements: [], changes: [], plans: [] };
+let workspaceError = "";
+async function api(path, options) {
+  const response = await fetch(`/api${path}`, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
+  return data;
+}
+async function refreshWorkspace() {
+  try {
+    const [applications, requirements, changes, monitoring, settings] = await Promise.all([api('/applications'), api('/requirements'), api('/changes'), api('/monitoring'), api('/settings')]);
+    const plans = await Promise.all(applications.map(async app => ({...app, requirements: await api(`/applications/${app.id}/plans`)})));
+    workspace = { applications, requirements, changes, plans, monitoring, settings }; workspaceError = "";
+
+  } catch (error) { workspaceError = error.message; }
+  render();
+}
+const updateOptions = data => ({method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)});
+const jsonOptions = data => ({method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
 let selectedChange = 0;
 let isLoggedIn = true;
 let isLanding = false;
 
 function icon(name, size = 18) {
-  return `<i data-lucide="${name}" style="width:${size}px;height:${size}px"></i>`;
+  return iconMarkup(name, size);
 }
 
 function brand() {
@@ -154,8 +181,7 @@ function sidebar() {
       ${items.map(([id,ic,label]) => `<button class="nav-item ${currentPage===id?'active':''}" data-page="${id}">${icon(ic)}<span>${label}</span></button>`).join("")}
     </nav>
     <div class="sidebar-bottom">
-      <button class="nav-item" id="logout">${icon("log-out")}<span>Logout</span></button>
-      <div class="sidebar-user"><div class="avatar">AM</div><div><strong>Alex Morgan</strong><small>Policy Analyst</small></div></div>
+      <div class="sidebar-user"><div><strong>Local workspace</strong><small>Saved on this computer</small></div></div>
     </div>
   </aside>`;
 }
@@ -165,9 +191,9 @@ function shell(content) {
   return `<div class="app-shell">${sidebar()}<main class="main">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn mobile-menu" id="mobile-menu">${icon("menu")}</button><h2>${titles[currentPage]}</h2></div>
-      <div class="top-actions"><button class="icon-btn" id="search-toggle" title="Search">${icon("search")}</button><button class="icon-btn" id="notification-toggle" title="Notifications">${icon("bell")}<span class="notification-dot"></span></button><div class="avatar">AM</div></div>
+      <div class="top-actions"><span>Local workspace</span></div>
     </header>
-    <section class="content">${content}</section>
+    <section class="content">${workspaceError ? `<p role="alert">Backend unavailable: ${escapeHtml(workspaceError)}</p>` : ""}${content}</section>
   </main></div>`;
 }
 
@@ -233,17 +259,47 @@ function dashboardPage() {
 }
 
 function uploadPage() {
-  return `<div class="page-heading"><div><h1>Document upload</h1><p>Upload two document versions to compare changes.</p></div></div>
-  <div class="upload-grid">
-    ${["original","updated"].map((type,i)=>`<section class="panel"><div class="panel-header"><h3>${i?"Updated document":"Original document"}</h3><small>${i?"Newer version":"Baseline version"}</small></div><div style="padding:18px"><div class="drop-zone" data-zone="${type}">
-      <div><div class="upload-icon">${icon(i?"file-check-2":"file-up",28)}</div><h3>Drop PDF here</h3><p>or choose a file from your device</p><button class="secondary-btn choose-file" style="margin:auto" data-type="${type}">${icon("folder-open",15)}Choose PDF</button><input type="file" class="file-input" accept=".pdf" data-input="${type}"><div class="progress-upload"><span></span></div>
-    </div></div></div></section>`).join("")}
-    <section class="panel" style="grid-column:1/-1"><div class="panel-header"><h3>Document versions</h3><small>2 demo files</small></div><div class="document-list">
-      <div class="document-row"><div class="pdf-icon">${icon("file-text",18)}</div><div><strong>Academic_Aid_Policy_v3.pdf</strong><small>Original baseline · 3.2 MB</small></div><div class="document-meta">Uploaded Dec 18, 2026<br><strong>v3.0</strong></div></div>
-      <div class="document-row"><div class="pdf-icon">${icon("file-text",18)}</div><div><strong>Academic_Aid_Policy_v4.pdf</strong><small>Updated document · 3.4 MB</small></div><div class="document-meta">Uploaded Dec 23, 2026<br><strong>v4.0</strong></div></div>
-    </div></section>
-    <div class="compare-bar"><button class="primary-btn" id="compare-btn" style="width:auto;padding:0 22px">${icon("git-compare-arrows",16)} Compare documents</button></div>
-  </div>`;
+  return `<div class="page-heading"><div><h1>Notice requirements</h1><p>Add a notice, review requirements, and track changes.</p></div></div>
+  <form class="panel" id="linked-source-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Add notice</h3><label>Application <select name="application" required><option value="">Choose your application</option>${workspace.applications.map(a=>`<option value="${a.id}" ${String(a.id)===String(selectedNoticeApplication)?"selected":""}>${escapeHtml(a.name)}</option>`).join("")}</select></label>${!workspace.applications.length ? `<p>Create an application on the Dashboard first.</p><button class="secondary-btn" type="button" data-go="dashboard">Create an application</button>` : ""}<label>Notice link <input name="url" type="url" required style="width:100%" placeholder="https://example.org/notice.pdf"></label><label><input type="checkbox" name="official" required> This is the correct official notice.</label><button class="primary-btn" type="submit">Extract requirements</button><p role="alert" id="linked-error"></p></form>
+<details class="notice-alternative"><summary>Don’t have a link? Search for a notice</summary>  <form class="panel" id="find-notice-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Find an official notice</h3><p>Find candidate sources using web search and local AI. The application name and organization are sent to Bing. Results are unverified; check the organization and current version yourself.</p><label>Application <select name="application" required><option value="">Choose an application</option>${workspace.applications.map(a => `<option value="${a.id}">${escapeHtml(a.name)} · ${escapeHtml(a.organization)}</option>`).join('')}</select></label><button class="secondary-btn">Find sources</button><p role="alert" id="discovery-error"></p></form>${discoveredSources ? `<section class="panel" style="padding:24px;margin-bottom:18px"><h3>Possible sources</h3><p>Search results are unverified. Open and confirm the official source before selecting it. ${discoveredSources.model ? `AI model: ${escapeHtml(discoveredSources.model)}` : 'AI ranking unavailable; showing search results.'}</p>${discoveredSources.results.map((r,i)=>`<p style="margin:12px 0">${r.ai_suggested ? 'AI suggested · ' : ''}<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> <button class="secondary-btn choose-source" data-index="${i}">Use this link</button><br><small>${escapeHtml(r.url)}</small></p>`).join('') || 'No results found. You can paste an official link below.'}</section>` : ''}
+</details><details class="notice-alternative"><summary>Or upload a PDF or image from your computer</summary>  <form class="panel" id="extract-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Analyze an uploaded notice</h3><p>Uploaded notice text is stored locally. PDFs, image files, and HTML files are supported. Use a link above to avoid storing the full text.</p><p>Use local AI to suggest requirements. It can miss or misinterpret text; review the whole notice. All extracted sentences are shown below.</p><label>Original notice <input name="notice" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/gif,image/webp,.html,text/html" required></label><button class="primary-btn">Find candidates</button><p role="alert" id="extract-error"></p></form>
+</details>
+  ${extractedNotice ? requirementReviewTable() : ""}
+  ${workspace.requirements.some(r=>r.source_url) ? `<form class="panel" id="check-link-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Check a linked notice for changes</h3><p>Linked sources are checked every 6 hours while the backend is running; the first check occurs about a minute after startup.</p>${(workspace.monitoring || []).map(m=>`<p>Last check: ${escapeHtml(m.checked_at || "not checked yet")} · ${escapeHtml(m.outcome || "pending")} · ${escapeHtml(m.source_url)} ${m.message ? `· ${escapeHtml(m.message)}` : ""}</p>`).join("")}<label>Source <select name="source">${[...new Map(workspace.requirements.filter(r=>r.source_url).map(r=>[r.source_id,r])).values()].map(r=>`<option value="${r.source_id}">${escapeHtml(r.description)} · ${escapeHtml(r.source_url)}</option>`).join('')}</select></label><button class="secondary-btn">Check current notice</button><p role="alert" id="check-link-error"></p></form>` : ''}
+  ${workspace.requirements.some(r=>r.source_id && !r.source_url) ? `<form class="panel" id="repeat-comparison-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Compare a new version of an uploaded source</h3><label>Tracked requirement <select name="source" required>${[...new Map(workspace.requirements.filter(r=>r.source_id && !r.source_url).map(r=>[r.source_id,r])).values()].map(r=>`<option value="${r.source_id}">${escapeHtml(r.description)}</option>`).join('')}</select></label><label>Updated notice <input name="updated" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/gif,image/webp,.html,text/html" required></label><button class="primary-btn">Compare updated notice</button><p role="alert" id="repeat-error"></p></form>` : ''}
+  `;
+}
+
+function requirementReviewTable() {
+  const notice = extractedNotice;
+  const suggested = notice.candidates.some(c => c.suggested);
+  return `<section class="panel notice-review"><div class="notice-review-heading"><h3>Requirements</h3><span>${notice.candidates.filter(c=>c.suggested).length} suggested</span></div>
+    <div class="notice-review-tools"><a href="${escapeHtml(notice.filename.startsWith('https://') ? notice.filename : '#')}" target="_blank" rel="noopener noreferrer">Open notice ↗</a>${(notice.images || []).map(url=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Original image ↗</a>`).join('')}<label><input type="checkbox" id="show-other-text"> Show other text</label></div>
+    <p class="notice-hint">Check the evidence, edit if needed, then mark reviewed and save.</p>
+    <div class="notice-table-scroll"><table class="notice-table"><caption class="sr-only">Extracted requirements for review</caption><thead><tr><th scope="col">Requirement</th><th scope="col">Source evidence</th><th scope="col">Application</th><th scope="col">Review</th></tr></thead><tbody>
+    ${notice.candidates.map((c,i)=>`<tr class="${c.suggested || !suggested ? '' : 'other-candidate'}"><td><textarea name="description" form="candidate-${i}" rows="3" required aria-label="Requirement ${i+1}">${escapeHtml(c.description || c.sentence)}</textarea></td><td><details><summary>View text · section ${c.page}</summary><blockquote>${escapeHtml(c.sentence)}</blockquote><p>${escapeHtml(c.context)}</p></details></td><td><select name="application" form="candidate-${i}" required aria-label="Application for requirement ${i+1}"><option value="">Choose application</option>${workspace.applications.map(a=>`<option value="${a.id}" ${String(a.id)===String(selectedNoticeApplication)?'selected':''}>${escapeHtml(a.name)}</option>`).join('')}</select></td><td><form class="candidate-form" id="candidate-${i}" data-index="${i}"><label><input type="checkbox" name="reviewed" required ${c.saved?'checked disabled':''}> Reviewed</label><button class="secondary-btn" ${c.saved?'disabled':''}>${c.saved?'Saved':'Save'}</button><p role="alert"></p></form></td></tr>`).join('') || '<tr><td colspan="4">No text found.</td></tr>'}
+    </tbody></table></div></section>`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "Not identified").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+}
+
+function realChangesPage() {
+  const sources = [...new Map([...workspace.requirements.filter(r=>r.source_id).map(r=>[String(r.source_id), {id:String(r.source_id), name:r.source_url || r.source_filename || r.description, linked:!!r.source_url}]), ...workspace.changes.filter(c=>c.source_id && !workspace.requirements.some(r=>r.source_id===c.source_id)).map(c=>[String(c.source_id), {id:String(c.source_id),name:c.filename || 'Uploaded notice',linked:!!c.source_url}])]).values()];
+  if (!sources.some(s=>s.id===changeSource)) changeSource=sources[0]?.id || '';
+  const source=sources.find(s=>s.id===changeSource);
+  const results=[...new Map(workspace.changes.filter(c=>String(c.source_id)===changeSource).map(c=>[c.evidence_id,c]).reverse()).values()].sort((a,b)=>b.id-a.id);
+  const monitoring=(workspace.monitoring || []).find(m=>String(m.id)===changeSource);
+  const tracked=[...new Map(workspace.requirements.filter(r=>String(r.source_id)===changeSource).map(r=>[r.evidence_id,r])).values()];
+  const detail=comparison && String(comparison.source_id)===changeSource ? `<details open class="notice-alternative"><summary>Evidence details</summary><p>${escapeHtml(comparison.message)}</p><h4>Original text</h4><p>${escapeHtml(comparison.old_context || comparison.old_text)}</p><h4>Current text</h4><p>${escapeHtml(comparison.new_context || comparison.new_text || 'No matching text found')}</p></details>` : '';
+  return `<div class="page-heading"><div><h1>Source changes</h1><p>Saving a requirement starts tracking it. A change is reported after the notice is checked.</p></div></div><section class="panel notice-review"><div class="notice-review-tools"><label>Notice <select id="change-source">${sources.map(s=>`<option value="${s.id}" ${s.id===changeSource?'selected':''}>${escapeHtml(s.name)}</option>`).join('')}</select></label>${source?.linked ? '<button class="secondary-btn" id="check-selected-source">Check now</button>' : '<button class="secondary-btn" data-go="upload">Compare updated file</button>'}<button class="secondary-btn" id="reload-changes">Refresh</button></div><p id="source-check-message" role="status">${escapeHtml(monitoring?.checked_at ? `Last checked: ${monitoring.checked_at} · ${monitoring.message}` : results.length ? `Last compared: ${results[0].detected_at} · ${results.filter(c=>c.status==='needs_review').length} evidence item(s) need review.` : 'Not checked yet. The saved requirements are the starting evidence, not detected changes.')}</p><div class="notice-table-scroll"><table class="notice-table source-changes-table"><caption class="sr-only">Source comparison and affected requirements</caption><thead><tr><th scope="col">Requirement / application</th><th scope="col">Old source text</th><th scope="col">New source text</th><th scope="col">Result</th></tr></thead><tbody>${(tracked.length ? tracked.map(r=>({requirement:r,result:results.find(c=>c.evidence_id===r.evidence_id)})) : results.map(c=>({requirement:null,result:c}))).map(({requirement:r,result:c})=>{
+    const affected=c?.requirements || workspace.requirements.filter(item=>item.evidence_id===r?.evidence_id);
+    const names=[...new Set(affected.map(item=>item.application_name))];
+    const before=c ? (c.change_type==='context_changed' ? c.old_context : c.old_text) : r?.evidence_sentence;
+    const after=c ? (c.change_type==='context_changed' ? c.new_context : c.new_text) : null;
+    return `<tr><td><strong>${escapeHtml(r?.description || affected[0]?.description || 'Tracked evidence')}</strong>${names.length ? `<small class="change-meta">${escapeHtml(names.join(', '))}</small>` : ''}</td><td>${escapeHtml(before || 'No saved source text')}</td><td>${escapeHtml(after || (c?.status==='unavailable' ? 'Source unavailable' : c ? 'Supporting text not found' : 'Awaiting first check'))}</td><td><span class="change-status ${c?.status || ''}">${c ? escapeHtml(c.status==='current'?'Unchanged':c.status.replaceAll('_',' ')) : 'Not checked'}</span>${c ? `<small class="change-meta">${escapeHtml(c.detected_at)}</small><button class="secondary-btn view-change" data-id="${c.id}">Details</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="4">No tracked evidence for this notice yet.</td></tr>'}</tbody></table></div></section>${detail}`;
 }
 
 function changesPage() {
@@ -489,7 +545,7 @@ function render() {
   if (isLanding) app.innerHTML = landingPage();
   else if (!isLoggedIn) app.innerHTML = loginPage();
   else {
-    const pages = {dashboard:dashboardPage,upload:uploadPage,changes:changesPage,impact:impactPage,plans:plansPage,timeline:timelinePage,settings:settingsPage};
+    const pages = {dashboard:realDashboard,upload:uploadPage,changes:realChangesPage,impact:realImpact,plans:realPlans,timeline:realTimeline,settings:realSettings};
     app.innerHTML = shell(pages[currentPage]());
   }
   if (window.lucide) lucide.createIcons();
@@ -497,6 +553,36 @@ function render() {
   initThreeScenes();
   initCinematicLogin();
   initAnimatedCounters();
+}
+
+function realDashboard() {
+ return `<div class="page-heading"><div><h1>Dashboard</h1><p>Your applications and next steps.</p></div></div>
+ <section class="panel notice-review"><div class="notice-table-scroll"><table class="notice-table dashboard-table"><caption class="sr-only">Application overview</caption><thead><tr><th scope="col">Application</th><th scope="col">Needs review</th><th scope="col">Deadline</th><th scope="col">What to do next</th></tr></thead><tbody>${workspace.applications.map(a=>{
+ const summary=applicationSummary(workspace.requirements.filter(r=>r.application_id===a.id));
+ const next=summary.total ? requirementNextAction(summary.status) : 'Add a notice and review its requirements.';
+ return `<tr><td><strong>${escapeHtml(a.name)}</strong><small class="change-meta">${escapeHtml(a.organization)}</small><details><summary>Edit application</summary><form class="edit-application dashboard-form" data-id="${a.id}"><label>Name <input name="name" value="${escapeHtml(a.name)}" required></label><label>Organization <input name="organization" value="${escapeHtml(a.organization)}" required></label><label>Deadline <input name="deadline" type="date" value="${escapeHtml(a.deadline)}" required></label><label>Timezone <input name="timezone" value="${escapeHtml(a.timezone)}" required></label><button class="secondary-btn">Save changes</button><p role="alert"></p></form></details></td><td><strong>${summary.needingReview.length}</strong><small class="change-meta">of ${summary.total} requirements</small>${summary.needingReview.length ? `<details><summary>View requirements</summary><ul>${summary.needingReview.map(r=>`<li>${escapeHtml(r.description)}</li>`).join('')}</ul></details>` : ''}${summary.status==='unavailable' || summary.status==='unknown' || summary.status==='rejected' ? `<small class="change-meta">${escapeHtml(summary.status)} requirements also need attention</small>` : ''}</td><td>${escapeHtml(a.deadline)}<small class="change-meta">${escapeHtml(a.timezone)}</small></td><td>${escapeHtml(next)}<br><button class="secondary-btn" data-go="${summary.total?'impact':'upload'}">${summary.total?'Review requirements':'Add notice'}</button></td></tr>`;
+ }).join('') || '<tr><td colspan="4">No applications yet. Add your first application below.</td></tr>'}</tbody></table></div></section>
+ <details class="notice-alternative"><summary>Add application</summary><form id="application-form" class="dashboard-form"><label>Name <input name="name" required></label><label>Organization <input name="organization" required></label><label>Deadline <input name="deadline" type="date" required></label><label>Timezone <input name="timezone" value="UTC" required></label><button class="secondary-btn">Add application</button><p role="alert" id="application-error"></p></form></details>`;
+}
+function impactControls(r) {
+ return `<p>${escapeHtml(r.evidence_sentence || '')}</p><p>${escapeHtml(r.evidence_context || '')}</p><label>Status <select class="review-status" data-id="${r.id}" data-app="${r.application_id}" aria-label="Review status for ${escapeHtml(r.application_name)}"><option value="">Choose status</option><option value="unknown">Unknown</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select><small class="change-meta">This requirement is shared by ${workspace.requirements.filter(item=>item.id===r.id).length} application(s). Your review updates all of them.</small></label><button class="secondary-btn save-review" data-id="${r.id}" data-app="${r.application_id}">Save review</button><form class="edit-requirement" data-id="${r.id}"><label>Description <input name="description" value="${escapeHtml(r.description)}" required></label><button>Save description</button><p role="alert"></p></form><form class="edit-assumptions" data-id="${r.id}" data-app="${r.application_id}"><label>Preparation days <input name="prep" type="number" min="0" value="${r.fallback_prep_days ?? ''}"></label><label>Application days <input name="days" type="number" min="0" value="${r.application_days ?? ''}"></label><button>Save timing</button><p role="alert"></p></form><form class="link-application" data-id="${r.id}"><label>Link application <select name="application" required><option value="">Choose</option>${workspace.applications.filter(a=>!workspace.requirements.some(existing=>existing.id===r.id && existing.application_id===a.id)).map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('')}</select></label><button>Link</button></form>`;
+}
+function requirementNextAction(status) {
+ return status==='needs_review' ? 'Compare the changed source text and review this requirement.' : status==='unavailable' ? 'Restore access to the official notice or obtain a current copy.' : status==='unknown' ? 'Ask the organization for clarification before relying on this condition.' : status==='rejected' ? 'Confirm an acceptable alternative with the organization.' : 'Continue preparing; recheck the notice before applying.';
+}
+function realImpact() {
+ return `<div class="page-heading"><div><h1>Application impact</h1><p>See what needs attention and review the source before deciding.</p></div></div><section class="panel notice-review"><div class="notice-table-scroll"><table class="notice-table impact-simple-table"><thead><tr><th>Application</th><th>Requirement</th><th>Status / change</th><th>Next action</th><th>Review</th></tr></thead><tbody>${workspace.requirements.map(r=>{
+ const change=workspace.changes.find(c=>c.evidence_id===r.evidence_id);
+ return `<tr><td>${escapeHtml(r.application_name)}</td><td>${escapeHtml(r.description)}</td><td><span class="change-status ${r.status}">${escapeHtml(r.status.replaceAll('_',' '))}</span>${change && change.status!=='current' ? `<details><summary>${r.reviewed_by_user ? "Last detected change (reviewed)" : "Source change"}</summary><p>Old: ${escapeHtml(change.old_text)}</p><p>New: ${escapeHtml(change.new_text || (change.status==='unavailable'?'Source unavailable':'Supporting text not found'))}</p></details>` : ''}</td><td>${escapeHtml(requirementNextAction(r.status))}</td><td><details><summary>Review / edit</summary>${impactControls(r)}</details></td></tr>`;
+ }).join('') || '<tr><td colspan="5">No requirements yet. Add a notice first.</td></tr>'}</tbody></table></div></section>`;
+}
+function realPlans() {
+ return `<div class="page-heading"><div><h1>Possible plans</h1><p>Next steps based on the current requirement status.</p></div></div><section class="panel notice-review"><div class="notice-table-scroll"><table class="notice-table plans-simple-table"><thead><tr><th>Application</th><th>Requirement / status</th><th>What to do next</th><th>Clarification by</th><th>Other options</th></tr></thead><tbody>${workspace.plans.flatMap(a=>a.requirements.map(r=>`<tr><td>${escapeHtml(a.name)}</td><td>${escapeHtml(r.requirement)}<small class="change-meta">${escapeHtml(r.status.replaceAll('_',' '))}</small></td><td>${escapeHtml(requirementNextAction(r.status))}<details><summary>Clarification draft</summary><p>${escapeHtml(r.question_draft)}</p><small>Draft only; not sent.</small></details></td><td>${escapeHtml(r.timing.date || (r.timing.status==='uncertain'?'Add preparation times in Application Impact':'No useful window remains'))}<small class="change-meta">Calendar-day estimate</small></td><td><details><summary>Conditional options</summary>${r.options.map(o=>`<p><strong>${escapeHtml(o.condition)}${o.active?' (current)':''}</strong>: ${escapeHtml(o.action)}</p>`).join('')}</details><button class="secondary-btn" data-go="impact">Review</button></td></tr>`)).join('') || '<tr><td colspan="5">No plans yet. Add and review requirements first.</td></tr>'}</tbody></table></div></section>`;
+}
+function realTimeline() { return `<div class="page-heading"><div><h1>Activity timeline</h1><p>Saved comparison results.</p></div></div><section class="panel" style="padding:24px">${workspace.changes.map(c=>`<p style="margin-bottom:14px">${escapeHtml(c.detected_at)} · ${escapeHtml(c.status)} · ${escapeHtml(c.old_text)} <button class="secondary-btn view-change" data-id="${c.id}">View</button></p>`).join('') || '<p>No comparisons yet.</p>'}</section>`; }
+function realSettings() {
+ const settings=workspace.settings || {provider:'ollama',endpoint:'http://127.0.0.1:11434',model:''};
+ return `<div class="page-heading"><div><h1>Settings</h1><p>Your AI connection and data stay configured on this computer.</p></div></div><section class="panel notice-review"><h3>AI connection</h3><form id="ai-settings-form" class="dashboard-form"><label>API format <select name="provider"><option value="ollama" ${settings.provider==='ollama'?'selected':''}>Ollama</option><option value="openai" ${settings.provider==='openai'?'selected':''}>OpenAI-compatible</option></select></label><label>API base URL <input name="endpoint" type="url" value="${escapeHtml(settings.endpoint)}" required placeholder="http://127.0.0.1:11434"></label><small>For an OpenAI-compatible service, include its base path, such as https://your-server.example/v1.</small><label>AI model name <input name="model" value="${escapeHtml(settings.model)}" placeholder="qwen2.5:7b"></label><small>Leave blank with Ollama to use its first installed model.</small><label>API key (optional) <input name="api_key" type="password" autocomplete="new-password" placeholder="${settings.has_api_key?'Saved key; leave blank to keep':'Only if your endpoint requires a key'}"></label><label><input name="clear_key" type="checkbox"> Remove saved key</label><label><input name="remote_confirmed" type="checkbox"> I allow notice text to be sent to this endpoint if it is outside this computer.</label><div><button class="secondary-btn">Save connection</button> <button class="secondary-btn" id="test-ai-connection" type="button">Test saved connection</button></div><p id="ai-settings-result" role="status"></p></form></section><section class="panel notice-review"><h3>Local storage</h3><p>Application data and reviewed evidence: backend/domino.db</p><p>Uploaded original files: backend/documents/</p><p>AI preferences and optional API key: backend/local-settings.json (not encrypted).</p><p>Linked notices keep their URL and reviewed quotes. The full linked document is fetched temporarily, not saved.</p><small>Stop the app before copying these folders for a backup. Downloads never include your local records, files, or credentials.</small></section>`;
 }
 
 function initCinematicLogin() {
@@ -581,13 +667,88 @@ function bindEvents() {
   $("#forgot-link")?.addEventListener("click",(e)=>{e.preventDefault();toast("Password reset demo request created");});
   $("#logout")?.addEventListener("click",()=>{isLoggedIn=false;render();});
   $("#mobile-menu")?.addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
-  document.querySelectorAll(".nav-item[data-page]").forEach(btn=>btn.addEventListener("click",()=>{currentPage=btn.dataset.page;render();}));
+  document.querySelectorAll(".nav-item[data-page]").forEach(btn=>btn.addEventListener("click",()=>{currentPage=btn.dataset.page;refreshWorkspace();}));
   document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>{currentPage=btn.dataset.go;render();}));
   $("#refresh-btn")?.addEventListener("click",()=>toast("Source check started"));
-  document.querySelectorAll(".choose-file").forEach(btn=>btn.addEventListener("click",()=>btn.parentElement.querySelector(".file-input").click()));
-  document.querySelectorAll(".file-input").forEach(input=>input.addEventListener("change",()=>{if(input.files[0]){toast(`${input.files[0].name} upload started`);const zone=$(`[data-zone="${input.dataset.input}"]`);const progress=zone.querySelector(".progress-upload span");if(progress){progress.style.width="18%";setTimeout(()=>progress.style.width="72%",180);setTimeout(()=>progress.style.width="100%",420);}setTimeout(()=>{zone.innerHTML=`<div><div class="upload-icon">${icon("file-check-2",28)}</div><h3>${input.files[0].name}</h3><p>${(input.files[0].size/1048576).toFixed(1)} MB · Ready to compare</p></div>`;lucide.createIcons();toast(`${input.files[0].name} ready`);},700);}}));
-  document.querySelectorAll(".drop-zone").forEach(zone=>{zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("dragging");});zone.addEventListener("dragleave",()=>zone.classList.remove("dragging"));zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("dragging");if(e.dataTransfer.files[0])toast(`${e.dataTransfer.files[0].name} added to demo workspace`);});});
-  $("#compare-btn")?.addEventListener("click",()=>{currentPage="changes";render();toast("Fictional document comparison opened");});
+  $('#ai-settings-form')?.addEventListener('submit', async event=>{
+    event.preventDefault();const form=event.currentTarget;
+    try { const saved=await api('/settings',updateOptions({provider:form.elements.provider.value,endpoint:form.elements.endpoint.value,model:form.elements.model.value,api_key:form.elements.api_key.value,clear_key:form.elements.clear_key.checked,remote_confirmed:form.elements.remote_confirmed.checked})); workspace.settings=saved; form.elements.api_key.value=''; $('#ai-settings-result').textContent='Connection saved on this computer.'; }
+    catch(error) { $('#ai-settings-result').textContent=error.message; }
+  });
+  $('#test-ai-connection')?.addEventListener('click', async event=>{
+    const button=event.currentTarget;button.disabled=true;$('#ai-settings-result').textContent='Testing saved connection…';
+    try {const result=await api('/settings/test',{method:'POST'});$('#ai-settings-result').textContent=`Connected. Model: ${result.model}`;} catch(error) {$('#ai-settings-result').textContent=error.message;} finally {button.disabled=false;}
+  });
+  $("#application-form")?.addEventListener("submit", async event => {
+    event.preventDefault(); const form = event.currentTarget;
+    try { await api('/applications', jsonOptions(Object.fromEntries(new FormData(form)))); await refreshWorkspace(); }
+    catch (error) { $("#application-error").textContent = error.message; }
+  });
+  document.querySelectorAll('.save-review').forEach(button => button.addEventListener('click', async () => {
+    const status = document.querySelector(`.review-status[data-id="${button.dataset.id}"][data-app="${button.dataset.app}"]`).value;
+    if (!status) { toast('Choose a status first'); return; }
+    try { await api(`/requirements/${button.dataset.id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status, reviewed_by_user:true})}); await refreshWorkspace(); }
+    catch (error) { toast(error.message); }
+  }));
+  document.querySelectorAll('.edit-application').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault(); try { await api(`/applications/${form.dataset.id}`, updateOptions(Object.fromEntries(new FormData(form)))); await refreshWorkspace(); } catch (error) { form.querySelector('[role=alert]').textContent=error.message; }
+  }));
+  document.querySelectorAll('.edit-requirement').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault(); try { await api(`/requirements/${form.dataset.id}`, updateOptions({description:form.elements.description.value})); await refreshWorkspace(); } catch (error) { form.querySelector('[role=alert]').textContent=error.message; }
+  }));
+  document.querySelectorAll('.edit-assumptions').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault(); const value = element => element.value === '' ? null : Number(element.value);
+    try { await api(`/requirements/${form.dataset.id}/applications/${form.dataset.app}`, updateOptions({application_id:Number(form.dataset.app), fallback_prep_days:value(form.elements.prep), application_days:value(form.elements.days)})); await refreshWorkspace(); } catch (error) { form.querySelector('[role=alert]').textContent=error.message; }
+  }));
+  $('#change-source')?.addEventListener('change', event=>{changeSource=event.target.value;comparison=null;render();});
+  $('#reload-changes')?.addEventListener('click', ()=>refreshWorkspace());
+  $('#check-selected-source')?.addEventListener('click', async event=>{
+    const button=event.currentTarget; button.disabled=true; $('#source-check-message').textContent='Checking the webpage and embedded images…';
+    try { await api(`/sources/${changeSource}/check-link`,{method:'POST'}); comparison=null; await refreshWorkspace(); }
+    catch(error) { $('#source-check-message').textContent=error.message; button.disabled=false; }
+  });
+  document.querySelectorAll('.view-change').forEach(button => button.addEventListener('click', () => {
+    comparison = workspace.changes.find(change => change.id === Number(button.dataset.id)); changeSource=String(comparison.source_id); currentPage='changes'; render();
+  }));
+  document.querySelectorAll('.link-application').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    try { await api(`/requirements/${form.dataset.id}/applications`, jsonOptions({application_id:Number(form.elements.application.value)})); await refreshWorkspace(); }
+    catch (error) { toast(escapeHtml(error.message)); }
+  }));
+  $("#find-notice-form")?.addEventListener('submit', async event => {
+    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true; $('#discovery-error').textContent='Searching and checking candidate titles with local AI...';
+    try { discoveredSources=await api(`/applications/${form.elements.application.value}/discover-sources`); render(); }
+    catch(error) { $('#discovery-error').textContent=error.message; button.disabled=false; }
+  });
+  document.querySelectorAll('.choose-source').forEach(button => button.addEventListener('click', () => {
+    const link=discoveredSources.results[Number(button.dataset.index)].url; const input=$('#linked-source-form input[name="url"]'); input.value=link; input.focus(); input.scrollIntoView({behavior:'smooth',block:'center'});
+  }));
+  $('#show-other-text')?.addEventListener('change', event => document.querySelectorAll('.other-candidate').forEach(card => card.style.setProperty('display', event.target.checked ? 'table-row' : 'none', 'important')));
+  $("#linked-source-form")?.addEventListener('submit', async event => {
+    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true; $('#linked-error').textContent='Fetching notice and analyzing locally; this may take a few minutes.';
+    try { selectedNoticeApplication=form.elements.application.value; const source=await api('/linked-sources',jsonOptions({url:form.elements.url.value,confirmed_official:form.elements.official.checked})); const result=await api(`/sources/${source.id}/ai-candidates`); extractedNotice={id:source.id,filename:source.filename,candidates:result.candidates,model:result.model,images:source.images || []}; render(); $(".notice-review")?.scrollIntoView({behavior:"smooth",block:"start"}); }
+    catch(error) { $('#linked-error').textContent=error.message; button.disabled=false; }
+  });
+  $("#check-link-form")?.addEventListener('submit', async event => {
+    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true;
+    try { const results=await api(`/sources/${form.elements.source.value}/check-link`,{method:'POST'}); if (!results.length) throw new Error('No reviewed evidence found.'); changeSource=String(form.elements.source.value); comparison=null; currentPage='changes'; await refreshWorkspace(); }
+    catch(error) { $('#check-link-error').textContent=error.message; button.disabled=false; }
+  });
+  $("#extract-form")?.addEventListener('submit', async event => {
+    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true; $('#extract-error').textContent='Analyzing locally; this may take a few minutes.';
+    try { const body=new FormData(); body.append('file',form.elements.notice.files[0]); const source=await api('/sources',{method:'POST',body}); const result=await api(`/sources/${source.id}/ai-candidates`); extractedNotice={id:source.id,filename:source.filename,candidates:result.candidates,model:result.model,images:source.images || []}; render(); $(".notice-review")?.scrollIntoView({behavior:"smooth",block:"start"}); }
+    catch(error) { $('#extract-error').textContent=error.message; button.disabled=false; }
+  });
+  document.querySelectorAll('.candidate-form').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault(); const candidate=extractedNotice.candidates[Number(form.dataset.index)], button=form.querySelector('button'); button.disabled=true;
+    try { await api(`/sources/${extractedNotice.id}/reviewed-requirements`, jsonOptions({application_id:Number(form.elements.application.value),sentence:candidate.sentence,description:form.elements.description.value,reviewed_by_user:form.elements.reviewed.checked})); candidate.saved=true; await refreshWorkspace(); }
+    catch(error) { form.querySelector('[role=alert]').textContent=error.message; button.disabled=false; }
+  }));
+  $("#repeat-comparison-form")?.addEventListener('submit', async event => {
+    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true;
+    try { const data=new FormData(); data.append('file',form.elements.updated.files[0]); const results=await api(`/sources/${form.elements.source.value}/compare`,{method:'POST',body:data}); if (!results.length) throw new Error('No tracked evidence found.'); changeSource=String(form.elements.source.value); comparison=null; currentPage='changes'; await refreshWorkspace(); }
+    catch (error) { $('#repeat-error').textContent=error.message; button.disabled=false; }
+  });
   document.querySelectorAll(".change-card").forEach(card=>card.addEventListener("click",()=>{selectedChange=Number(card.dataset.change);render();}));
   document.querySelectorAll(".review-btn").forEach(btn=>btn.addEventListener("click",()=>{toast(`Review opened for ${btn.dataset.app}`);}));
   document.querySelectorAll(".approve-plan").forEach(btn=>btn.addEventListener("click",()=>{const card=btn.closest(".plan-card");card.classList.add("approved");btn.innerHTML=`${icon("check",14)}Approved`;lucide.createIcons();toast("Plan approval recorded in demo workspace");}));
@@ -632,4 +793,4 @@ function bindEvents() {
   }));
 }
 
-render();
+refreshWorkspace();

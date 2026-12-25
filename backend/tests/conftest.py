@@ -21,3 +21,15 @@ def make_pdf():
         return pdf_bytes
 
     return build
+
+
+@pytest.fixture
+def client(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    from app.seed import seed_data
+
+    app = create_app(tmp_path / "planning.db")
+    seed_data(app.state.db_path)
+    with TestClient(app) as test_client:
+        yield test_client

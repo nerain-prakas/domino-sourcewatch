@@ -1,13 +1,70 @@
 # 📍 Domino SourceWatch: Team Status
 
+> **Download verification:** ZIP served through ports 8765 and 5173, extracted launcher --help ran successfully, and the archive excludes local databases, documents and AI settings. Saved/tested qwen2.5:7b with the live Ollama endpoint. Mock tests cover OpenAI-compatible request paths and model selection; no hosted-provider credential was configured. Upload tests verify local originals and versions.
+
+
+> **Download and settings:** Landing page downloads a clean local-app ZIP. Settings saves an Ollama or OpenAI-compatible base URL, model, and optional local key, with a saved-connection test and remote-text acknowledgement. Uploaded originals are saved locally; linked notices still retain only URLs and reviewed evidence. Bundle excludes user data and keys. No public deployment was requested or created.
+
+
+> **Launcher verification:** Setup passed with the installed qwen2.5:7b and English Tesseract data. Verified bundled UI routes, API routes, and assets on port 8765; Ctrl+C shut down the owned server and released the port; the Windows .cmd launcher restarted it successfully. Dashboard icons are bundled locally.
+
+
+> **Local app launcher:** Start SourceWatch.cmd prepares dependencies and serves the built frontend plus backend on 127.0.0.1:8765. Setup checks Python/Node, the backend environment, frontend build, the local Ollama service/model, and Tesseract English data. Setup SourceWatch.cmd checks without starting the app. No model or system software is downloaded automatically. Ctrl+C stops the owned server; data persists in backend/domino.db.
+
+
+> **Dashboard browser verification:** Recompared the fictional changed notice, observed one review item in each linked demo application, confirmed their shared requirement via the browser, and verified both Dashboard counts changed to zero with Continue preparing. Distinct deadlines remained 2035-07-20 and 2035-07-25; other applications were unaffected. Fictional shared requirement is now Confirmed for inspection.
+
+
+> **Dashboard overview:** The Dashboard now lists each application, the count and expandable list of requirements needing review, its deadline/timezone, and a prioritized next action. Add/edit forms are collapsed by default. Counts deduplicate requirements and are derived from live requirement statuses.
+
+
+> **Shared review verification:** Browser-tested Application Impact → review fictional shared transcript as Rejected → both demo applications update → Possible Plans shows the new status and alternative-confirmation action. Identity proof remains Confirmed with its original next step. Regression test covers Confirmed, Rejected, Unknown, and rejection of unreviewed confirmation. Review controls now require an explicit status choice and identify the shared scope. The fictional demo was left Rejected for inspection.
+
+
+> **Impact and plan tables:** Application Impact and Possible Plans now show application, requirement status, and next action in compact tables. Source changes, review/edit controls, clarification drafts, and conditional options expand on demand.
+
+
+> **Changed-notice verification:** Tested original upload → reviewed requirements → shared application link → updated upload → comparison history → requirement status and conditional plan. Live local API and browser verification show old/new text and both affected applications in the Source Changes table; unrelated evidence remains unchanged. Fictional records are labeled Changed notice demo and Shared requirement demo. Backend suite: 46 tests passed; frontend tests and build passed.
+
+
+> **Source changes fix:** Comparisons now include their source identity. The Source Changes table is scoped to the selected notice and lists all tracked evidence, including requirements awaiting their first check. Check now and Refresh controls are available. Stable-source checks also process newly added evidence rather than skipping it.
+
+
+> **Notice UI:** Requirement review now uses a compact table with editable descriptions, expandable source evidence, application selection, and explicit reviewed/save controls. The notice form uses a compact layout and shorter labels.
+
+
+> **Embedded-image fix:** The linked-notice pipeline now OCRs large images embedded in webpages and includes their extracted content in change detection and evidence validation. Verified against the LICET recruitment page supplied by the user. The notice page now leads with the application and URL, labels the review step, hides optional search/upload tools, and prioritizes AI suggestions. OCR of complex tables still needs user verification.
+
+
+> **Discovery and monitoring update:** Candidate sources can be searched using Bing and locally highlighted by Ollama; sources remain unverified until the user checks and confirms one. Linked sources are checked automatically every six hours while the backend runs, with the first check after one minute. Static HTML, images, and scanned PDFs are supported using local English Tesseract OCR; OCR and search can be inaccurate. Dynamic websites, sign-in pages, embedded webpage images, scheduled checks when the backend is stopped, and external notifications remain unsupported. Search results were unreliable in one live test and may be empty.
+
+
+> **Local AI and links:** Ollama suggests requirements with source sentences and context for explicit user review. Public HTTPS PDF links can be checked again; linked notices retain the URL, hash, and reviewed evidence, not the full document text. Search opens a web search for the user to verify the official notice; selection and checks are manual. The separate upload workflow still stores extracted text. Local AI was smoke-tested with qwen2.5:7b on fictional text. OCR, scheduled monitoring, and other AI providers remain unfinished.
+
+
+> **Requirement extraction update:** Text-based PDFs can be scanned locally for candidate sentences, with page and paragraph context. Users edit and explicitly review each selection before it enters a plan; saved evidence is tracked in later comparisons. The keyword-based suggestions are incomplete and are not AI; all extracted sentences remain available for manual review. Scanned PDFs still require OCR.
+
+
+> **Latest update:** Applications, requirement descriptions, and per-application timing assumptions can now be corrected in the workspace; editing a requirement reopens review. Shared requirement reviews select the correct control. Fictional demo PDFs and walkthrough are included. Backend suite: 33 passing tests; frontend suite: 4 passing tests. Automated monitoring, notifications, sending messages, authentication, and working-day/timezone-aware estimates remain unfinished.
+
+
+> **Previous integration update:** The full backend suite passes (32 tests), including updated planning tests and a shared-requirement/repeated-comparison test. The frontend can link a requirement to multiple applications, compare later versions of a tracked source, and reopen saved comparisons. Dashboard controls for unavailable search and notifications were removed. Automated monitoring, notifications, messaging, and persistent user accounts are not implemented. Plans remain generic, conditional guidance; timing uses calendar days and does not account for time zones or working days.
+
+
+> **Integration update, 2026-12-25:** Applications, evidence-linked requirements, comparisons, reviews, conditional plans, timing and saved comparison history are connected through the API. A fictional-PDF integration test passes. Plans are generic guidance, not an automated eligibility decision. Automatic monitoring, notifications, and sending messages are not implemented. The planning tests have since been aligned with the current API (see latest update above).
+
+
+> **Earlier integration update, 2026-12-24:** The frontend now sends PDF uploads, an exact evidence sentence, and comparison requests to the document API through the Vite proxy. Results display the real evidence status and text. The other dashboard screens still use fictional data and are labeled accordingly. Planning services exist, but their API routes and the document-to-planner handoff are missing; earlier planning-complete entries below do not establish integration. Full end-to-end planning remains incomplete.
+
+
 > **Goal:** Show how a change in a notice's supporting evidence affects an application plan, while unknown information stays clearly marked as unknown.
 
 | | |
 |---|---|
 | **Last updated** | `2026-12-23 19:35` by `Person 1` |
 | **Today is** | Hackathon day not reported |
-| **Overall health** | 🟦 Person 1 document module implemented; integration remains |
-| **Next milestone** | Agree the shared handoff contract and test P1 → P2 integration |
+| **Overall health** | 🟦 Core workflow connected and tested; monitoring and accounts remain |
+| **Next milestone** | Run the fictional demo and validate the workflow with users |
 
 **Status key:** ⬜ Not started · 🟦 In progress · ✅ Done · 🟥 Blocked · ⏸️ Deferred
 
@@ -27,8 +84,8 @@ and finds changes          and next steps              on the website
 | Stage | Owner | Health | Handoff status |
 |---|---|---|---|
 | 📄 Document and change detection | Person 1 | ✅ | API implemented; cross-team handoff not yet tested |
-| 🧠 Planning and agent logic | Person 2 | ⬜ | No implementation progress reported |
-| 🖥️ Frontend and demo | Person 3 | ⬜ | Not yet connected to backend |
+| 🧠 Planning and agent logic | Person 2 | 🟦 | Planning services exist; API and handoff not connected |
+| 🖥️ Frontend and demo | Person 3 | 🟦 | PDF comparison connected; remaining screens use fictional demo data |
 | 🔗 End-to-end integration | All | ⬜ | |
 
 ---

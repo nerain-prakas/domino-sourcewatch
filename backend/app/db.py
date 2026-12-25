@@ -35,6 +35,18 @@ CREATE TABLE IF NOT EXISTS application_requirements (
     PRIMARY KEY (application_id, requirement_id)
 );
 
+CREATE TABLE IF NOT EXISTS change_events (
+    id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL, evidence_id INTEGER NOT NULL,
+    result_json TEXT NOT NULL, detected_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS source_checks (
+    source_id INTEGER PRIMARY KEY,
+    checked_at TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    message TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS plan_options (
     id INTEGER PRIMARY KEY,
     application_id INTEGER NOT NULL REFERENCES applications(id),
