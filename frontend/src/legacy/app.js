@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import gsap from "gsap";
+import { demoApi } from "./public-demo.js";
+const PUBLIC_DEMO = import.meta.env.VITE_PUBLIC_DEMO === "true";
 import { iconMarkup } from "./icons.js";
 window.lucide = { createIcons() {} };
 import { applicationSummary } from "./application-summary.js";
@@ -30,6 +32,7 @@ let selectedNoticeApplication = "";
 let workspace = { applications: [], requirements: [], changes: [], plans: [] };
 let workspaceError = "";
 async function api(path, options) {
+  if (PUBLIC_DEMO) return demoApi(path, options);
   const response = await fetch(`/api${path}`, options);
   const data = await response.json();
   if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Request failed");
@@ -193,7 +196,7 @@ function shell(content) {
       <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn mobile-menu" id="mobile-menu">${icon("menu")}</button><h2>${titles[currentPage]}</h2></div>
       <div class="top-actions"><span>Local workspace</span></div>
     </header>
-    <section class="content">${workspaceError ? `<p role="alert">Backend unavailable: ${escapeHtml(workspaceError)}</p>` : ""}${content}</section>
+    <section class="content">${PUBLIC_DEMO ? `<div class="public-demo-banner"><span>Interactive demo · fictional data only · resets on reload</span><button class="secondary-btn" id="demo-change">Simulate notice change</button><button class="secondary-btn" id="demo-reset">Reset</button><a href="/downloads/sourcewatch-local.zip" download>Download local app ↗</a></div>` : ""}${workspaceError ? `<p role="alert">Backend unavailable: ${escapeHtml(workspaceError)}</p>` : ""}${content}</section>
   </main></div>`;
 }
 
@@ -259,6 +262,8 @@ function dashboardPage() {
 }
 
 function uploadPage() {
+  if (PUBLIC_DEMO) return `<div class="page-heading"><div><h1>Try a notice change</h1><p>This demo uses fictional notices. Your files stay off this website.</p></div></div><section class="panel notice-review"><table class="notice-table"><thead><tr><th>Original notice</th><th>Updated notice</th></tr></thead><tbody><tr><td>Applicants must submit a transcript.</td><td>Applicants must submit a consolidated transcript.</td></tr></tbody></table><p>Choose “Simulate notice change” above, then review Source Changes, Application Impact, and Possible Plans.</p><a href="/downloads/sourcewatch-local.zip" download>Download the local app to analyze your own documents.</a></section>`;
+
   return `<div class="page-heading"><div><h1>Notice requirements</h1><p>Add a notice, review requirements, and track changes.</p></div></div>
   <form class="panel" id="linked-source-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Add notice</h3><label>Application <select name="application" required><option value="">Choose your application</option>${workspace.applications.map(a=>`<option value="${a.id}" ${String(a.id)===String(selectedNoticeApplication)?"selected":""}>${escapeHtml(a.name)}</option>`).join("")}</select></label>${!workspace.applications.length ? `<p>Create an application on the Dashboard first.</p><button class="secondary-btn" type="button" data-go="dashboard">Create an application</button>` : ""}<label>Notice link <input name="url" type="url" required style="width:100%" placeholder="https://example.org/notice.pdf"></label><label><input type="checkbox" name="official" required> This is the correct official notice.</label><button class="primary-btn" type="submit">Extract requirements</button><p role="alert" id="linked-error"></p></form>
 <details class="notice-alternative"><summary>Don’t have a link? Search for a notice</summary>  <form class="panel" id="find-notice-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Find an official notice</h3><p>Find candidate sources using web search and local AI. The application name and organization are sent to Bing. Results are unverified; check the organization and current version yourself.</p><label>Application <select name="application" required><option value="">Choose an application</option>${workspace.applications.map(a => `<option value="${a.id}">${escapeHtml(a.name)} · ${escapeHtml(a.organization)}</option>`).join('')}</select></label><button class="secondary-btn">Find sources</button><p role="alert" id="discovery-error"></p></form>${discoveredSources ? `<section class="panel" style="padding:24px;margin-bottom:18px"><h3>Possible sources</h3><p>Search results are unverified. Open and confirm the official source before selecting it. ${discoveredSources.model ? `AI model: ${escapeHtml(discoveredSources.model)}` : 'AI ranking unavailable; showing search results.'}</p>${discoveredSources.results.map((r,i)=>`<p style="margin:12px 0">${r.ai_suggested ? 'AI suggested · ' : ''}<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a> <button class="secondary-btn choose-source" data-index="${i}">Use this link</button><br><small>${escapeHtml(r.url)}</small></p>`).join('') || 'No results found. You can paste an official link below.'}</section>` : ''}
@@ -556,6 +561,8 @@ function render() {
 }
 
 function realDashboard() {
+ if (PUBLIC_DEMO) return `<div class="page-heading"><div><h1>Demo dashboard</h1><p>Start with “Simulate notice change”, then review a requirement to see both applications update.</p></div></div><section class="panel notice-review"><table class="notice-table dashboard-table"><thead><tr><th>Application</th><th>Needs review</th><th>Deadline</th><th>Next action</th></tr></thead><tbody>${workspace.applications.map(a=>{const summary=applicationSummary(workspace.requirements.filter(r=>r.application_id===a.id));return `<tr><td>${escapeHtml(a.name)}<small class="change-meta">Fictional application</small></td><td>${summary.needingReview.length}</td><td>${escapeHtml(a.deadline)}</td><td>${escapeHtml(requirementNextAction(summary.status))}<br><button class="secondary-btn" data-go="impact">Review</button></td></tr>`;}).join('')}</tbody></table></section>`;
+
  return `<div class="page-heading"><div><h1>Dashboard</h1><p>Your applications and next steps.</p></div></div>
  <section class="panel notice-review"><div class="notice-table-scroll"><table class="notice-table dashboard-table"><caption class="sr-only">Application overview</caption><thead><tr><th scope="col">Application</th><th scope="col">Needs review</th><th scope="col">Deadline</th><th scope="col">What to do next</th></tr></thead><tbody>${workspace.applications.map(a=>{
  const summary=applicationSummary(workspace.requirements.filter(r=>r.application_id===a.id));
@@ -565,6 +572,8 @@ function realDashboard() {
  <details class="notice-alternative"><summary>Add application</summary><form id="application-form" class="dashboard-form"><label>Name <input name="name" required></label><label>Organization <input name="organization" required></label><label>Deadline <input name="deadline" type="date" required></label><label>Timezone <input name="timezone" value="UTC" required></label><button class="secondary-btn">Add application</button><p role="alert" id="application-error"></p></form></details>`;
 }
 function impactControls(r) {
+ if (PUBLIC_DEMO) return `<p>${escapeHtml(r.evidence_sentence)}</p><label>Review status <select class="review-status" data-id="${r.id}" data-app="${r.application_id}"><option value="">Choose status</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option><option value="unknown">Unknown</option></select></label><small>Updates both fictional applications.</small><button class="secondary-btn save-review" data-id="${r.id}" data-app="${r.application_id}">Save demo review</button>`;
+
  return `<p>${escapeHtml(r.evidence_sentence || '')}</p><p>${escapeHtml(r.evidence_context || '')}</p><label>Status <select class="review-status" data-id="${r.id}" data-app="${r.application_id}" aria-label="Review status for ${escapeHtml(r.application_name)}"><option value="">Choose status</option><option value="unknown">Unknown</option><option value="confirmed">Confirmed</option><option value="rejected">Rejected</option></select><small class="change-meta">This requirement is shared by ${workspace.requirements.filter(item=>item.id===r.id).length} application(s). Your review updates all of them.</small></label><button class="secondary-btn save-review" data-id="${r.id}" data-app="${r.application_id}">Save review</button><form class="edit-requirement" data-id="${r.id}"><label>Description <input name="description" value="${escapeHtml(r.description)}" required></label><button>Save description</button><p role="alert"></p></form><form class="edit-assumptions" data-id="${r.id}" data-app="${r.application_id}"><label>Preparation days <input name="prep" type="number" min="0" value="${r.fallback_prep_days ?? ''}"></label><label>Application days <input name="days" type="number" min="0" value="${r.application_days ?? ''}"></label><button>Save timing</button><p role="alert"></p></form><form class="link-application" data-id="${r.id}"><label>Link application <select name="application" required><option value="">Choose</option>${workspace.applications.filter(a=>!workspace.requirements.some(existing=>existing.id===r.id && existing.application_id===a.id)).map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('')}</select></label><button>Link</button></form>`;
 }
 function requirementNextAction(status) {
@@ -581,6 +590,8 @@ function realPlans() {
 }
 function realTimeline() { return `<div class="page-heading"><div><h1>Activity timeline</h1><p>Saved comparison results.</p></div></div><section class="panel" style="padding:24px">${workspace.changes.map(c=>`<p style="margin-bottom:14px">${escapeHtml(c.detected_at)} · ${escapeHtml(c.status)} · ${escapeHtml(c.old_text)} <button class="secondary-btn view-change" data-id="${c.id}">View</button></p>`).join('') || '<p>No comparisons yet.</p>'}</section>`; }
 function realSettings() {
+ if (PUBLIC_DEMO) return `<div class="page-heading"><div><h1>Your data stays on your computer</h1><p>The public demo has no AI credential or document upload form.</p></div></div><section class="panel notice-review"><p>Download and extract the local app, open Start SourceWatch.cmd, then configure your model and API endpoint in its Settings.</p><a href="/downloads/sourcewatch-local.zip" download>Download local app ↗</a></section>`;
+
  const settings=workspace.settings || {provider:'ollama',endpoint:'http://127.0.0.1:11434',model:''};
  return `<div class="page-heading"><div><h1>Settings</h1><p>Your AI connection and data stay configured on this computer.</p></div></div><section class="panel notice-review"><h3>AI connection</h3><form id="ai-settings-form" class="dashboard-form"><label>API format <select name="provider"><option value="ollama" ${settings.provider==='ollama'?'selected':''}>Ollama</option><option value="openai" ${settings.provider==='openai'?'selected':''}>OpenAI-compatible</option></select></label><label>API base URL <input name="endpoint" type="url" value="${escapeHtml(settings.endpoint)}" required placeholder="http://127.0.0.1:11434"></label><small>For an OpenAI-compatible service, include its base path, such as https://your-server.example/v1.</small><label>AI model name <input name="model" value="${escapeHtml(settings.model)}" placeholder="qwen2.5:7b"></label><small>Leave blank with Ollama to use its first installed model.</small><label>API key (optional) <input name="api_key" type="password" autocomplete="new-password" placeholder="${settings.has_api_key?'Saved key; leave blank to keep':'Only if your endpoint requires a key'}"></label><label><input name="clear_key" type="checkbox"> Remove saved key</label><label><input name="remote_confirmed" type="checkbox"> I allow notice text to be sent to this endpoint if it is outside this computer.</label><div><button class="secondary-btn">Save connection</button> <button class="secondary-btn" id="test-ai-connection" type="button">Test saved connection</button></div><p id="ai-settings-result" role="status"></p></form></section><section class="panel notice-review"><h3>Local storage</h3><p>Application data and reviewed evidence: backend/domino.db</p><p>Uploaded original files: backend/documents/</p><p>AI preferences and optional API key: backend/local-settings.json (not encrypted).</p><p>Linked notices keep their URL and reviewed quotes. The full linked document is fetched temporarily, not saved.</p><small>Stop the app before copying these folders for a backup. Downloads never include your local records, files, or credentials.</small></section>`;
 }
@@ -652,6 +663,8 @@ function toast(message) {
 }
 
 function bindEvents() {
+ $('#demo-change')?.addEventListener('click',async()=>{await api('/demo/change',{method:'POST'});comparison=null;changeSource='';currentPage='changes';await refreshWorkspace();});
+ $('#demo-reset')?.addEventListener('click',async()=>{await api('/demo/reset',{method:'POST'});comparison=null;changeSource='';currentPage='dashboard';await refreshWorkspace();});
   ["enter-dashboard","explore-dashboard","final-enter"].forEach(id=>{
     $(`#${id}`)?.addEventListener("click",()=>{isLanding=false;isLoggedIn=false;render();});
   });

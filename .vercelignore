@@ -1,0 +1,17 @@
+.git
+.vercel
+backend/.venv
+backend/venv
+backend/documents
+backend/local-settings.json
+backend/local-settings.tmp
+**/*.db
+**/__pycache__
+**/.pytest_cache
+frontend/node_modules
+frontend/dist
+public-site
+release
+graphify-out
+.codex
+.agents

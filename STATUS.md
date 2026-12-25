@@ -1,5 +1,8 @@
 # 📍 Domino SourceWatch: Team Status
 
+> **Public deployment preparation:** Static landing page, browser-only fictional demo, and downloadable local ZIP prepared for Vercel. Public build has no real upload or credential forms and no backend database. Simulation → shared review → reset test passes. Clean ZIP verified to contain local-mode UI without private records. Deployment is awaiting Vercel sign-in.
+
+
 > **Download verification:** ZIP served through ports 8765 and 5173, extracted launcher --help ran successfully, and the archive excludes local databases, documents and AI settings. Saved/tested qwen2.5:7b with the live Ollama endpoint. Mock tests cover OpenAI-compatible request paths and model selection; no hosted-provider credential was configured. Upload tests verify local originals and versions.
 
 
