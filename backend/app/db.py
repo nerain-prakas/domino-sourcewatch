@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS source_checks (
     message TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS hidden_plans (application_id INTEGER NOT NULL, requirement_id INTEGER NOT NULL, PRIMARY KEY(application_id, requirement_id));
+
 CREATE TABLE IF NOT EXISTS plan_options (
     id INTEGER PRIMARY KEY,
     application_id INTEGER NOT NULL REFERENCES applications(id),

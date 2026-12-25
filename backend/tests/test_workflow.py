@@ -132,3 +132,17 @@ def test_bundled_frontend_and_api_share_one_origin(tmp_path):
             response = client.get(route)
             assert response.status_code == 200
             assert 'text/html' in response.headers['content-type']
+
+
+def test_remove_plan_is_reversible_and_does_not_unlink_shared_requirement(make_pdf, tmp_path):
+    client=TestClient(create_app(tmp_path/'hide-plan.db'))
+    apps=[client.post('/applications',json={'name':n,'organization':'Demo','deadline':'2035-01-01','timezone':'UTC'}).json()['id'] for n in ['A','B']]
+    source=client.post('/sources',files={'file':('notice.pdf',make_pdf([['A transcript is required.']]),'application/pdf')}).json()
+    requirement=client.post(f"/sources/{source['id']}/reviewed-requirements",json={'application_id':apps[0],'sentence':'A transcript is required.','description':'Transcript','reviewed_by_user':True}).json()['id']
+    client.post(f'/requirements/{requirement}/applications',json={'application_id':apps[1]})
+    assert client.delete(f'/applications/{apps[0]}/plans/{requirement}').status_code==200
+    assert client.get(f'/applications/{apps[0]}/plans').json()==[]
+    assert len(client.get(f'/applications/{apps[1]}/plans').json())==1
+    assert len([r for r in client.get('/requirements').json() if r['id']==requirement])==2
+    client.post(f'/applications/{apps[0]}/plans/restore')
+    assert len(client.get(f'/applications/{apps[0]}/plans').json())==1

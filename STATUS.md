@@ -1,5 +1,8 @@
 # 📍 Domino SourceWatch: Team Status
 
+> **Notice flow and guide:** The local document page now labels the original baseline and updated upload steps. Plan rows can be removed from an application and restored without deleting tracked requirements. A Guide page explains the workflow.
+
+
 > **Public deployment live:** https://domino-sourcewatch.vercel.app (Vercel production). Landing page, /dashboard, /legacy.html, static assets, and clean local ZIP return 200 without authentication. Private-data API paths return 404. Public demo is fictional and browser-only; no real document or AI-key fields. Source/configuration update includes explicit static build overrides used for the successful deployment.
 
 

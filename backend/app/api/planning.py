@@ -162,13 +162,27 @@ def changes(request: Request):
             linked.setdefault(row['evidence_id'], []).append(dict(row))
         return [{'id': row['id'], 'source_id': row['source_id'], 'filename': row['filename'], 'source_url': row['source_url'], **json.loads(row['result_json']), 'requirements': linked.get(row['evidence_id'], [])} for row in db.execute('SELECT c.*, s.filename, s.source_url FROM change_events c LEFT JOIN sources s ON s.id=c.source_id ORDER BY c.id DESC LIMIT 500')]
 
+@router.delete('/applications/{application_id}/plans/{requirement_id}')
+def hide_plan(application_id: int, requirement_id: int, request: Request):
+    with connect(request.app.state.db_path) as db:
+        if not db.execute('SELECT 1 FROM application_requirements WHERE application_id=? AND requirement_id=?',(application_id,requirement_id)).fetchone():
+            raise HTTPException(404, 'Plan not found')
+        db.execute('INSERT OR IGNORE INTO hidden_plans VALUES (?,?)',(application_id,requirement_id))
+        return {'hidden': True}
+
+@router.post('/applications/{application_id}/plans/restore')
+def restore_plans(application_id: int, request: Request):
+    with connect(request.app.state.db_path) as db:
+        db.execute('DELETE FROM hidden_plans WHERE application_id=?',(application_id,))
+        return {'restored': True}
+
 @router.get('/applications/{application_id}/plans')
 def plans(application_id: int, request: Request, today: date | None = None):
     with connect(request.app.state.db_path) as db:
         app = db.execute('SELECT * FROM applications WHERE id = ?', (application_id,)).fetchone()
         if not app:
             raise HTTPException(404, 'Application not found')
-        rows = db.execute('SELECT r.*, ar.fallback_prep_days, ar.application_days FROM requirements r JOIN application_requirements ar ON r.id=ar.requirement_id WHERE ar.application_id=?', (application_id,)).fetchall()
+        rows = db.execute('SELECT r.*, ar.fallback_prep_days, ar.application_days FROM requirements r JOIN application_requirements ar ON r.id=ar.requirement_id WHERE ar.application_id=? AND NOT EXISTS (SELECT 1 FROM hidden_plans h WHERE h.application_id=ar.application_id AND h.requirement_id=r.id)', (application_id,)).fetchall()
         result = []
         for row in rows:
             timing = timing_result(date.fromisoformat(app['deadline']), row['fallback_prep_days'], row['application_days'], 0, today or date.today()).model_dump(mode='json')
