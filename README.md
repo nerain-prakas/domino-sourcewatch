@@ -611,7 +611,7 @@ In **Settings**, select **Ollama** or **OpenAI-compatible**, enter the API base 
 
 Settings and optional credentials are stored locally in `backend/local-settings.json` without encryption. They are ignored by Git and excluded from the download, together with databases, saved uploads, virtual environments, and node_modules.
 
-Build/update the downloadable ZIP with `python package_local.py` after `npm --prefix frontend run build`, or launch using **Start SourceWatch.cmd**, which refreshes the ZIP. The `/api/download` route serves it. Hosting the landing page requires this backend route (or a separately hosted ZIP); this change does not publish a public website.
+Build/update the downloadable ZIP with `python package_local.py` after `npm --prefix frontend run build`, or launch using **Start SourceWatch.cmd**, which refreshes the ZIP. The `/api/download` route serves it. Hosting the landing page requires this backend route (or a separately hosted ZIP); the public deployment uses the separate static build described below.
 
 ## Public landing page and demo
 
@@ -620,3 +620,11 @@ The public build serves only static files: the landing page, a fictional interac
 Build with `npm --prefix frontend ci` followed by `python build_public.py`. This first builds local mode and packages it, then separately builds public-demo mode to `public-site/` and copies the clean ZIP to `public-site/downloads/sourcewatch-local.zip`. The public archive excludes databases, uploaded files, AI settings, and keys.
 
 Vercel: sign in using `vercel login`, then deploy the prepared static directory with `vercel deploy --cwd public-site --prod --yes`. The root `vercel.json` also supports building from this repository. Only `public-site/` is published. The `/dashboard` rewrite loads the demo workspace.
+
+Public website: https://domino-sourcewatch.vercel.app
+
+Public demo: https://domino-sourcewatch.vercel.app/dashboard
+
+Local app ZIP: https://domino-sourcewatch.vercel.app/downloads/sourcewatch-local.zip
+
+The production alias was verified without authentication. Private-data API routes return 404 on this static deployment. The local app still supports user-selected AI endpoints; choosing a remote provider in local Settings sends notice text to that provider only after the explicit acknowledgement.

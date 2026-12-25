@@ -1,5 +1,8 @@
 # 📍 Domino SourceWatch: Team Status
 
+> **Public deployment live:** https://domino-sourcewatch.vercel.app (Vercel production). Landing page, /dashboard, /legacy.html, static assets, and clean local ZIP return 200 without authentication. Private-data API paths return 404. Public demo is fictional and browser-only; no real document or AI-key fields. Source/configuration update includes explicit static build overrides used for the successful deployment.
+
+
 > **Public deployment preparation:** Static landing page, browser-only fictional demo, and downloadable local ZIP prepared for Vercel. Public build has no real upload or credential forms and no backend database. Simulation → shared review → reset test passes. Clean ZIP verified to contain local-mode UI without private records. Deployment is awaiting Vercel sign-in.
 
 
