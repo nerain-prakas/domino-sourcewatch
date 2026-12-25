@@ -270,9 +270,17 @@ function uploadPage() {
 </details><details class="notice-alternative"><summary>Upload the original notice from your computer</summary>  <form class="panel" id="extract-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Analyze an uploaded notice</h3><p>Uploaded notice text is stored locally. PDFs, image files, and HTML files are supported. Use a link above to avoid storing the full text.</p><p>Use local AI to suggest requirements. It can miss or misinterpret text; review the whole notice. All extracted sentences are shown below.</p><label>Original notice <input name="notice" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/gif,image/webp,.html,text/html" required></label><button class="primary-btn">Find candidates</button><p role="alert" id="extract-error"></p></form>
 </details>
   ${extractedNotice ? requirementReviewTable() : ""}
-  ${workspace.requirements.some(r=>r.source_url) ? `<form class="panel" id="check-link-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Check a linked notice for changes</h3><p>Linked sources are checked every 6 hours while the backend is running; the first check occurs about a minute after startup.</p>${(workspace.monitoring || []).map(m=>`<p>Last check: ${escapeHtml(m.checked_at || "not checked yet")} · ${escapeHtml(m.outcome || "pending")} · ${escapeHtml(m.source_url)} ${m.message ? `· ${escapeHtml(m.message)}` : ""}</p>`).join("")}<label>Source <select name="source">${[...new Map(workspace.requirements.filter(r=>r.source_url).map(r=>[r.source_id,r])).values()].map(r=>`<option value="${r.source_id}">${escapeHtml(r.description)} · ${escapeHtml(r.source_url)}</option>`).join('')}</select></label><button class="secondary-btn">Check current notice</button><p role="alert" id="check-link-error"></p></form>` : ''}
-  ${workspace.requirements.some(r=>r.source_id && !r.source_url) ? `<form class="panel" id="repeat-comparison-form" style="padding:24px;display:grid;gap:14px;margin-bottom:18px"><h3>Step 2 · Upload the updated notice</h3><label>Original notice / tracked requirement <select name="source" required>${[...new Map(workspace.requirements.filter(r=>r.source_id && !r.source_url).map(r=>[r.source_id,r])).values()].map(r=>`<option value="${r.source_id}">${escapeHtml(r.description)}</option>`).join('')}</select></label><label>Updated notice <input name="updated" type="file" accept=".pdf,application/pdf,image/png,image/jpeg,image/gif,image/webp,.html,text/html" required></label><button class="primary-btn">Compare updated notice</button><p role="alert" id="repeat-error"></p></form>` : `<section class="panel notice-review"><h3>Step 2 · Upload the updated notice</h3><p>After you save a reviewed requirement from the original upload, this section lets you choose that original and upload its updated version.</p></section>`}
+  ${noticeSourcesTable()}
+
   `;
+}
+
+function noticeSourcesTable() {
+ const sources=[...new Map(workspace.requirements.filter(r=>r.source_id).map(r=>[r.source_id,r])).values()];
+ const linked=sources.filter(r=>r.source_url), uploaded=sources.filter(r=>!r.source_url);
+ const applications=id=>[...new Set(workspace.requirements.filter(r=>r.source_id===id).map(r=>r.application_name))].map(escapeHtml).join(', ');
+ return `<section class="panel notice-review source-list"><h3>Linked notices</h3><p class="notice-hint">Checked every 6 hours while the local app is running. Check any notice now.</p><div class="notice-table-scroll"><table class="notice-table"><thead><tr><th>Notice</th><th>Applications</th><th>Last check</th><th>Action</th></tr></thead><tbody>${linked.map(r=>{const m=(workspace.monitoring||[]).find(x=>x.id===r.source_id);return `<tr><td><a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.source_url)}</a></td><td>${applications(r.source_id)}</td><td>${escapeHtml(m?.checked_at ? new Date(m.checked_at).toLocaleString() : 'Not checked yet')}<small class="change-meta">${escapeHtml(m?.outcome || 'Pending')}</small></td><td><button type="button" class="secondary-btn check-source" data-source="${r.source_id}">Check now</button></td></tr>`;}).join('') || '<tr><td colspan="4">No linked notices yet.</td></tr>'}</tbody></table></div><p id="source-table-error" role="alert"></p></section>
+ <section class="panel notice-review source-list"><h3>Step 2 · Upload an updated notice</h3><p class="notice-hint">Choose the original notice below, then select its updated version. Each row is a different original.</p><div class="notice-table-scroll"><table class="notice-table"><thead><tr><th>Original notice</th><th>Applications</th><th>Updated file</th><th>Action</th></tr></thead><tbody>${uploaded.map(r=>`<tr><td>${escapeHtml(r.source_filename || 'Uploaded notice')}<small class="change-meta">${escapeHtml(r.description)}</small></td><td>${applications(r.source_id)}</td><td><input type="file" name="updated" form="compare-source-${r.source_id}" accept=".pdf,application/pdf,image/png,image/jpeg,image/gif,image/webp,.html,text/html" required aria-label="Updated notice for ${escapeHtml(r.source_filename || 'uploaded notice')}"></td><td><form class="compare-source" id="compare-source-${r.source_id}" data-source="${r.source_id}"><button class="secondary-btn">Compare</button><p role="alert"></p></form></td></tr>`).join('') || '<tr><td colspan="4">Upload an original notice and save a reviewed requirement first.</td></tr>'}</tbody></table></div></section>`;
 }
 
 function requirementReviewTable() {
@@ -745,11 +753,11 @@ function bindEvents() {
     try { selectedNoticeApplication=form.elements.application.value; const source=await api('/linked-sources',jsonOptions({url:form.elements.url.value,confirmed_official:form.elements.official.checked})); const result=await api(`/sources/${source.id}/ai-candidates`); extractedNotice={id:source.id,filename:source.filename,candidates:result.candidates,model:result.model,images:source.images || []}; render(); $(".notice-review")?.scrollIntoView({behavior:"smooth",block:"start"}); }
     catch(error) { $('#linked-error').textContent=error.message; button.disabled=false; }
   });
-  $("#check-link-form")?.addEventListener('submit', async event => {
-    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true;
-    try { const results=await api(`/sources/${form.elements.source.value}/check-link`,{method:'POST'}); if (!results.length) throw new Error('No reviewed evidence found.'); changeSource=String(form.elements.source.value); comparison=null; currentPage='changes'; await refreshWorkspace(); }
-    catch(error) { $('#check-link-error').textContent=error.message; button.disabled=false; }
-  });
+  document.querySelectorAll('.check-source').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true; $('#source-table-error').textContent='Checking notice…';
+    try {const results=await api(`/sources/${button.dataset.source}/check-link`,{method:'POST'});if(!results.length)throw new Error('No reviewed evidence found.');changeSource=String(button.dataset.source);comparison=null;currentPage='changes';await refreshWorkspace();}
+    catch(error){$('#source-table-error').textContent=error.message;button.disabled=false;}
+  }));
   $("#extract-form")?.addEventListener('submit', async event => {
     event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true; $('#extract-error').textContent='Analyzing locally; this may take a few minutes.';
     try { const body=new FormData(); body.append('file',form.elements.notice.files[0]); const source=await api('/sources',{method:'POST',body}); const result=await api(`/sources/${source.id}/ai-candidates`); extractedNotice={id:source.id,filename:source.filename,candidates:result.candidates,model:result.model,images:source.images || []}; render(); $(".notice-review")?.scrollIntoView({behavior:"smooth",block:"start"}); }
@@ -760,11 +768,11 @@ function bindEvents() {
     try { await api(`/sources/${extractedNotice.id}/reviewed-requirements`, jsonOptions({application_id:Number(form.elements.application.value),sentence:candidate.sentence,description:form.elements.description.value,reviewed_by_user:form.elements.reviewed.checked})); candidate.saved=true; await refreshWorkspace(); }
     catch(error) { form.querySelector('[role=alert]').textContent=error.message; button.disabled=false; }
   }));
-  $("#repeat-comparison-form")?.addEventListener('submit', async event => {
-    event.preventDefault(); const form=event.currentTarget, button=form.querySelector('button'); button.disabled=true;
-    try { const data=new FormData(); data.append('file',form.elements.updated.files[0]); const results=await api(`/sources/${form.elements.source.value}/compare`,{method:'POST',body:data}); if (!results.length) throw new Error('No tracked evidence found.'); changeSource=String(form.elements.source.value); comparison=null; currentPage='changes'; await refreshWorkspace(); }
-    catch (error) { $('#repeat-error').textContent=error.message; button.disabled=false; }
-  });
+  document.querySelectorAll('.compare-source').forEach(form=>form.addEventListener('submit',async event=>{
+    event.preventDefault();const button=form.querySelector('button');button.disabled=true;
+    try {const data=new FormData();data.append('file',form.elements.updated.files[0]);const results=await api(`/sources/${form.dataset.source}/compare`,{method:'POST',body:data});if(!results.length)throw new Error('No tracked evidence found.');changeSource=String(form.dataset.source);comparison=null;currentPage='changes';await refreshWorkspace();}
+    catch(error){form.querySelector('[role=alert]').textContent=error.message;button.disabled=false;}
+  }));
   document.querySelectorAll(".change-card").forEach(card=>card.addEventListener("click",()=>{selectedChange=Number(card.dataset.change);render();}));
   document.querySelectorAll(".review-btn").forEach(btn=>btn.addEventListener("click",()=>{toast(`Review opened for ${btn.dataset.app}`);}));
   document.querySelectorAll(".approve-plan").forEach(btn=>btn.addEventListener("click",()=>{const card=btn.closest(".plan-card");card.classList.add("approved");btn.innerHTML=`${icon("check",14)}Approved`;lucide.createIcons();toast("Plan approval recorded in demo workspace");}));
