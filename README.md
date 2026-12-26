@@ -13,6 +13,16 @@ SourceWatch is a single-user, local-first hackathon prototype for tracking requi
 
 The public site is a static demo: it does not process real uploads or store personal AI settings. Download and run the local app to work with real notices. The public demo's changes are temporary and reset on reload.
 
+## See SourceWatch in action
+
+![Domino SourceWatch landing page](docs/screenshots/landing.png)
+
+The [interactive demo](https://domino-sourcewatch.vercel.app/dashboard) uses fictional data. Select **Simulate notice change**, then review the shared requirement to see how a single change affects multiple applications.
+
+![Fictional demo dashboard showing applications, review counts, deadlines and next actions](docs/screenshots/dashboard.png)
+
+A narrated walkthrough is available locally as `out/domino-sourcewatch-under-3min.mp4` when the video has been produced separately. The video and its production files are not included in this repository; use the interactive demo above for a publicly accessible walkthrough.
+
 ## The workflow
 
 1. **Create an application.** On Dashboard, add the application, organization and available deadline. An application can represent a job, scholarship, admission or another process governed by a notice.
