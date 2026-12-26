@@ -54,6 +54,22 @@ For example, a transcript requirement can be linked to two applications. If an u
 
 Status labels reflect reviewed evidence, not an eligibility decision. **Needs review** means the evidence or decision needs attention; **confirmed**, **rejected** and **unknown** record a user's review. Plans are conditional suggestions. Timing estimates use calendar days and do not calculate time zones or working days.
 
+## Technology stack
+
+| Area | Technologies | Role |
+| --- | --- | --- |
+| Languages | JavaScript, HTML, CSS and Python | Browser interface, backend and local launcher |
+| Frontend | React, React Router and Vite | Landing page and application interface; Vite builds the frontend |
+| Visuals | Three.js, React Three Fiber, Framer Motion, GSAP and Lucide | 3D visuals, animation and icons |
+| Backend and API | FastAPI, Uvicorn and HTTPX | Local HTTP API, application server and outgoing HTTP requests |
+| Database | SQLite (`backend/domino.db`) | Local applications, requirements and review records |
+| Documents and OCR | PyMuPDF and Tesseract OCR | PDF text processing and recognition of text in images or scans |
+| AI integrations | Ollama API or an OpenAI-compatible chat API | Optional requirement extraction using a configured model |
+| Search and hosting | Bing search and Vercel | Candidate notice discovery; static public website and fictional demo |
+| Testing | pytest, Python unittest and Node test runner | Backend and frontend checks |
+
+The React frontend communicates with the local FastAPI backend over HTTP. The public Vercel demo uses fictional browser data and does not host the local database or process real documents.
+
 ## Run locally on Windows
 
 1. Download the [local ZIP](https://domino-sourcewatch.vercel.app/downloads/sourcewatch-local.zip), extract it into a folder such as one on your Desktop, and keep its contents together. Alternatively, clone this repository.
