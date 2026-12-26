@@ -21,7 +21,11 @@ The [interactive demo](https://domino-sourcewatch.vercel.app/dashboard) uses fic
 
 ![Fictional demo dashboard showing applications, review counts, deadlines and next actions](docs/screenshots/dashboard.png)
 
-A narrated walkthrough is available locally as `out/domino-sourcewatch-under-3min.mp4` when the video has been produced separately. The video and its production files are not included in this repository; use the interactive demo above for a publicly accessible walkthrough.
+**Watch the narrated demo**
+
+[![Watch the Domino SourceWatch demo on YouTube](https://img.youtube.com/vi/3X7MlYS_Yb8/hqdefault.jpg)](https://youtu.be/3X7MlYS_Yb8)
+
+Select the preview to play the video on YouTube. The video production files are not included in this repository.
 
 ## The workflow
 
